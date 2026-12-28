@@ -47,6 +47,7 @@ class Hosted(TestCase):
     def login(self,password=None, name='owner'):
         response=self.get('/signin')
         self.assertEqual(response.status_code,200)
+        self.assertEqual(response.headers['Referrer-Policy'],'same-origin')
         token=self.client.get_cookie(FORM,domain=HOST)
         self.assertTrue(token.secure and token.http_only)
         return self.client.post('/signin',base_url=ORIGIN,headers={'Origin':ORIGIN},

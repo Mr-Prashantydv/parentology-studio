@@ -139,6 +139,9 @@ def install(app, owner, site):
 
     @app.after_request
     def headers(response):
+        # Form submissions need their same-origin Origin header for the CSRF check.
+        if request.endpoint == 'signin':
+            response.headers['Referrer-Policy'] = 'same-origin'
         response.headers.pop('Access-Control-Allow-Origin', None)
         response.headers['Cache-Control'] = 'private, no-store'
         response.headers['Strict-Transport-Security'] = 'max-age=31536000'
