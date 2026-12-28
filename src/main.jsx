@@ -1,0 +1,171 @@
+import React,{useState,useRef,useEffect,useMemo} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Player} from '@remotion/player'
+import {Reel,layout,length,fps} from './Reel'
+import {Modal,NewProject,Edit,Script,Timeline,Face,turn,labels,people,src,id,stamp,time} from './tools'
+import {LogOut,FileText,Search,Images,Captions,ChartNoAxesCombined,Settings2,Plus,Undo2,Redo2,ArrowUpRight,ArrowRight,ChevronDown,Download,Check,Upload,Clock,ClipboardCheck,Scan,MonitorPlay,PanelLeft,MessageSquare,Trash2,SlidersHorizontal,FolderOpen,Play,X,LoaderCircle,AudioLines,Film,Maximize,NotebookPen,BookOpen,SendHorizontal,Clapperboard,ChevronRight,NotebookTabs} from 'lucide-react'
+import './studio.css'
+const tools=[['Script',FileText],['Research',Search],['B-roll',Images],['Captions',Captions],['Insights',ChartNoAxesCombined]]
+let csrf=''
+async function api(route,body){
+ const r=await fetch('/api/'+route,body?{method:'POST',headers:{'X-Studio':'1',...(csrf?{'X-Studio-CSRF':csrf}:{}),...(body instanceof FormData?{}:{'Content-Type':'application/json'})},body:body instanceof FormData?body:JSON.stringify(body)}:{})
+ if(r.status===401){location.replace('/signin');throw Error('Please sign in again.')}
+ if(!r.headers.get('Content-Type')?.includes('json'))throw Error('Studio request failed ('+r.status+')')
+ const d=await r.json();if(route==='state')csrf=d.csrf||'';if(d.error)throw Error(d.error);return d
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+const empty={speaker:'Vimal',text:''}
+function placeCuts(p,lib){
+ const used=new Set()
+ let count=0
+ const turns=p.turns.map((t,i)=>{
+   const cuts=[...t.cuts]
+   for(const shot of p.research.shots.filter(s=>s.turn===i+1)){
+     const item=lib.find(x=>x.id===shot.assetId)
+     const at=Math.max(0,Number(shot.at)||0),duration=Math.min(t.duration-at,item?.duration||0,3.5*t.speed)
+     if(!item||used.has(item.id)||duration<.65||cuts.some(c=>c.at+c.duration>at&&c.at<at+duration))continue
+     used.add(item.id);count++;cuts.push({...item,at,duration,id:id()})
+   }
+   return {...t,cuts:cuts.sort((a,b)=>a.at-b.at)}
+ })
+ return {turns,count}
+}
+function attach(t,v){
+ const ratio=v.duration/t.duration
+ const cuts=t.cuts.map(c=>({...c,at:c.at*ratio,duration:Math.min(c.duration,c.duration*ratio)}))
+ return {...v,cuts}
+}
+function Studio({state}){
+ const savedText=state.hosted?'Saved':'Saved locally'
+ async function signOut(){
+  try{stop();await queue.current;await api('signout',{});location.replace('/signin')}
+  catch(error){E(error.message)}
+ }
+ const [projects,P]=useState(state.projects),[lib,L]=useState(state.library)
+ const [p,set]=useState(projects.find(x=>x.id===localStorage.last)||projects[0]||{title:'New episode',id:'',turns:[turn('Vimal','Paste your script')],notes:[],exports:[]})
+ const player=useRef(),queue=useRef(Promise.resolve()),undo=useRef([]),redo=useRef([]),inFlight=useRef(false)
+ const [panel,A]=useState('Script'),[modal,M]=useState(p.id?'':'New episode'),[frame,F]=useState(0),[playing,PlayState]=useState(false),[saved,S]=useState(savedText),[busy,B]=useState(''),[err,E]=useState(''),[note,N]=useState(''),[editing,D]=useState(),[query,Q]=useState(''),[results,R]=useState([]),[report,H]=useState(''),[text,T]=useState(''),[suggestion,G]=useState(null),[quality,U]=useState('test'),[score,Y]=useState(''),[statuses,W]=useState({}),[provider,V]=useState(localStorage.provider||'codex'),[model,K]=useState(localStorage['model-'+provider]||''),[rename,Z]=useState(''),[tab,J]=useState('Edit')
+ const turns=layout(p),total=length(p),t=turns.find(x=>x.end>frame)||turns.at(-1),at=Math.max(0,(frame-t.from)*t.speed/fps),draft=p.turns.some(x=>!x.file)
+ const best=projects.flatMap(x=>x.metrics||[]).sort((a,b)=>b.rate-a.rate)[0]
+ const inputProps=useMemo(()=>({p,url:location.origin+src}),[p])
+ const save=next=>{
+  set(next);P(a=>[next,...a.filter(x=>x.id!==next.id)]);localStorage.last=next.id;S('Saving…')
+  const req=queue.current.then(()=>api('save',next)).then(()=>{if(req===queue.current)S(savedText)}).catch(e=>{S('Save failed');E(e.message)})
+  queue.current=req
+ }
+ function patch(d){undo.current=[...undo.current.slice(-24),p];redo.current=[];save({...p,...d})}
+ function update(d,extra={},i=t.index){patch({...extra,turns:p.turns.map((v,j)=>j===i?{...v,...d}:v)})}
+ function history(from,to){if(from.current.length){to.current.push(p);save(from.current.pop());seek(0)}}
+ function seek(f){f=Math.max(0,Math.min(f,total-1));player.current?.seekTo(f);F(f)}
+ const stop=()=>player.current?.pause()
+ function open(m){stop();M(m);if(m==='Models')api('providers').then(W).catch(e=>E(e.message));if(m==='Export')U('test')}
+ function switchTo(v,fresh=false){stop();undo.current=[];redo.current=[];if(fresh)save(v);else set(v);localStorage.last=v.id;M('');A('Script');J('Edit');F(0);N('');Q('');R([]);H('');T('');G(null);E('');Y('')}
+ useEffect(()=>{
+  const r=player.current,up=e=>F(e.detail.frame),yes=()=>PlayState(true),no=()=>PlayState(false)
+  r.addEventListener('frameupdate',up);r.addEventListener('play',yes);r.addEventListener('pause',no);r.addEventListener('ended',no)
+  return ()=>{r.removeEventListener('frameupdate',up);r.removeEventListener('play',yes);r.removeEventListener('pause',no);r.removeEventListener('ended',no)}
+ },[p.id])
+ useEffect(()=>{if(frame>=total)seek(total-1)},[total])
+ useEffect(()=>{const key=e=>{if(modal||busy||['INPUT','TEXTAREA','SELECT','BUTTON'].includes(e.target.tagName))return
+ if(e.code==='Space'){e.preventDefault();player.current.toggle()}if(e.key==='ArrowLeft')seek(frame-30);if(e.key==='ArrowRight')seek(frame+30)}
+ window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)})
+ useEffect(()=>{if(playing)document.querySelector('.passage.active')?.scrollIntoView({block:'nearest'})},[playing,t.index,Math.floor(frame/20)])
+ async function job(payload,message,done){
+  if(inFlight.current||message&&!confirm(message))return
+  inFlight.current=true;stop();E('');B('Starting…')
+  try{
+   const j=await api('jobs',{...payload,confirmed:!!message,project:p.id})
+   while(true){await sleep(850);const v=await api('jobs/'+j.id);if(v.status==='done'){done(v.result);break}B(v.message)}
+  }catch(e){E(e.message)}finally{inFlight.current=false;B('')}
+ }
+ const modelCall=(op,input,cb)=>job({op,provider,model,input},'Send '+(op==='research'?'the episode script and library titles for web research':'this turn and edit note')+' to '+labels[provider]+'? '+(provider==='openai'||provider==='anthropic'?'This uses paid API tokens.':'This uses your signed-in plan. Account limits and extra usage settings apply. No API fallback.'),cb)
+ function addCut(item){
+   const duration=Math.min(item.duration,t.duration-at)
+   if(duration<.1){E('Move earlier in this turn to insert a cut.');return}
+   update({cuts:[...t.cuts.filter(c=>c.at+c.duration<=at||c.at>=at+duration),{...item,id:id(),at,duration}].sort((a,b)=>a.at-b.at)})
+   T('');J('Edit')
+ }
+ function mediaFile(e,role){
+  const f=e.target.files[0];if(!f)return
+  const form=new FormData();form.append('file',f);form.append('role',role);stop();B('Checking local file…')
+  api('upload',form).then(v=>{if(role==='speaker'){update(attach(t,{...v,words:[]}));M('')}else L(a=>[v,...a])}).catch(e=>E(e.message)).finally(()=>B(''));e.target.value=''
+ }
+ function search(op){stop();
+  H('');R([])
+  job({op,query},op==='magnific'?'Search your Magnific account for stock footage? Downloads require separate approval.':null,v=>{R(v);H(v.length?'Select a result to import it.':op==='commons'?'No public-domain match. Try Magnific next.':'No stock match. You can generate an image below.')})
+ }
+ function importItem(x){
+  const msg=x.source==='Generated'?'Generate one image with the paid OpenAI Images API? This is separate from CLI plans.':x.source==='Magnific'?'Download this Magnific clip? Reported credit cost is '+x.cost+'. Check usage rights before publishing.':null
+  job({op:'import',item:x},msg,v=>{L(a=>[v,...a]);addCut(v);H('Imported and inserted.');R([])})
+ }
+ function saveNote(){
+  if(!note.trim())return
+  patch({notes:[{text:note.trim(),turn:t.id,at,id:id(),done:false},...p.notes]});N('');J('Review')
+ }
+ function propose(n){
+  const i=turns.findIndex(x=>x.id===n.turn);if(i<0)return
+  seek(turns[i].from+Math.round(n.at*fps/turns[i].speed))
+  modelCall('revise',{note:n.text,turn:turns[i].text,speed:turns[i].speed,captionStyle:p.style,at:n.at},v=>{G({data:v,n,i});M('Suggested edit')})
+ }
+ function apply(){
+  const {data:v,n,i}=suggestion,orig=p.turns[i],change={},extra={}
+  if(typeof v.speed==='number')change.speed=Math.max(.75,Math.min(1.5,v.speed))
+  if(typeof v.zoom==='number')change.zoom=Math.max(1,Math.min(1.35,v.zoom))
+  if(['Clean','Punchy','Off','Highlight'].includes(v.style))extra.style=v.style
+  if(typeof v.motion==='boolean')extra.motion=v.motion
+  if(v.removeCut||v.explanation){
+   change.cuts=orig.cuts.filter(c=>c.at+c.duration<=n.at||c.at>=n.at+(v.explanation?3:.01))
+   if(typeof v.explanation==='string')change.cuts.push({at:n.at,duration:Math.min(3,orig.duration-n.at),kind:'text',text:v.explanation.slice(0,90),id:id()})
+  }
+  if(v.query){R([]);Q(String(v.query));A('B-roll');H('Review the suggested search before choosing footage.')}
+  if(Object.keys(change).length||Object.keys(extra).length)update(change,{...extra,notes:p.notes.map(k=>k.id===n.id?{...k,done:!v.query}:k)},i)
+  M('')
+ }
+ const upload=(role,label)=><label className="btn"><Upload/>{label}<input type="file" hidden accept={role==='speaker'?'video/mp4,video/webm':'image/jpeg,image/png,image/webp,video/mp4,video/webm'} onChange={e=>mediaFile(e,role)}/></label>
+ const feedback=<><div className="row"><h3>Feedback</h3><button className="link" onClick={()=>J('Review')}>{p.notes.length} notes</button></div><div className="comment"><textarea rows="2" value={note} placeholder="What would you change here?" onFocus={stop} onChange={e=>N(e.target.value)}/><div className="row"><small><Clock/>{stamp(frame)}</small><button title="Save note" aria-label="Save note" disabled={!note.trim()} onClick={saveNote}><SendHorizontal/></button></div></div></>
+ const settings=<button className="ghost" onClick={()=>open('Models')}><Settings2/>{labels[provider]}</button>
+ const card=(x,i)=><div key={i}><button className="asset" key={i} onClick={()=>x.file?addCut(x):importItem(x)}><img src={x.file?src+x.thumb:x.preview} alt="" loading="lazy"/><span>{x.title}</span><small>{x.source} {x.cost!=null?String(x.cost)+' cr':''}</small></button>{x.link&&<a href={x.link} target="_blank" rel="noreferrer">Source ↗</a>}</div>
+ const missing=p.turns.filter(x=>!x.file)
+ return <><div className="studio" inert={!!busy||!!modal}>
+ <header><div className="brand"><div className="logo"><i/><i/><i/></div>Parentology<span>Studio</span></div><em/><button className="project" onClick={()=>{Z(p.title);open('Episodes')}}><FolderOpen/>{p.title}<ChevronDown/></button><button className="icon" aria-label="New episode" onClick={()=>open('New episode')}><Plus/></button><div className="spacer"/><small className="saved"><Check/>{saved}</small><button aria-label="Undo" disabled={!undo.current.length} onClick={()=>history(undo,redo)}><Undo2/></button><button aria-label="Redo" disabled={!redo.current.length} onClick={()=>history(redo,undo)}><Redo2/></button><em/><button className="primary" onClick={()=>open('Export')}><Download/> Export</button>{state.hosted&&<button aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut/></button>}</header>
+ <main><nav>{tools.map(([name,I])=><button key={name} className={panel===name?'selected':''} onClick={()=>A(name)}><I/>{name}</button>)}<div className="spacer"/><button onClick={()=>open('Models')}><Settings2/>Models</button></nav>
+ <aside className="left">
+ {panel==='Script'?<Script p={p} current={t} frame={frame} seek={seek} edit={s=>{D(s);open('Edit turn')}} add={()=>{D(empty);open('Add turn')}}/>:<><div className="row heading"><h2>{panel}</h2>{panel==='Research'&&settings}</div><div className="scroll page">
+ {panel==='Research'&&<><p>Check the script against web sources and plan visual explanations. Spoken lines stay intact.</p><button className="dark full" onClick={()=>modelCall('research',{script:p.turns.map(({speaker,text,duration},i)=>({speaker,text,duration,turn:i+1})),library:lib.map(({title,id})=>({title,id}))},v=>patch({research:v}))}><Search/>Research script</button>
+ {p.research&&<><h3>Brief</h3><p>{String(p.research.summary)}</p>{p.research.sources.map((x,i)=><section key={i}><a href={x.url} target="_blank" rel="noreferrer">{String(x.title)} ↗</a><p>{String(x.finding)}</p></section>)}<h3>Shot plan</h3><button className="btn" onClick={()=>{const plan=placeCuts(p,lib);if(plan.count)patch({turns:plan.turns});else E('No new matching local clips. Search each suggested shot below.')}}>Insert matching local footage</button>{Array.isArray(p.research.shots)&&p.research.shots.map((x,i)=>{const s=turns[x.turn-1];if(!s)return null
+ const jump=()=>seek(s.from+Math.round(Math.min(s.duration-.2,Math.max(0,+x.at||0))*fps/s.speed))
+ return <section key={i}><b>{x.turn} · {String(x.query)}</b><p>{String(x.explanation)}</p><div className="row"><button className="btn" onClick={()=>{jump();Q(String(x.query));A('B-roll');H('');R([]);job({op:'commons',query:String(x.query)},null,items=>{R(items);H(items.length?'Select a public-domain image or try Magnific.':'No Commons result. Try Magnific stock.')})}}>Find footage</button><button className="btn" onClick={()=>{jump();T(String(x.explanation).slice(0,90));J('Edit')}}>Use text</button></div></section>})}</>}</>}
+ {panel==='B-roll'&&<><h3>Find a visual</h3><input placeholder="Father reading with daughter" value={query} onChange={e=>{Q(e.target.value);R([]);H("")}}/><div className="stack">{[['commons','Search Commons'],['magnific','Magnific stock'],['image','Generate image · API']].map(([op,title],i)=><button className="btn" disabled={!query.trim()} key={op} onClick={()=>op==='image'?importItem({source:'Generated',kind:'image',title:query}):search(op)}>{i+1}. {title}<ArrowRight/></button>)}</div>
+ <p>{report||'Try public-domain images first, then stock or image generation. Check usage rights before publishing.'}</p><div className="assets">{results.map(card)}</div><div className="row"><h3>Library</h3>{upload('asset','Import')}</div><p>Click to insert at {stamp(frame)}. Overlapping cuts are replaced.</p><div className="assets">{lib.map(card)}</div></>}
+ {panel==='Captions'&&<><h3>Caption style</h3>{['Highlight','Punchy','Clean','Off'].map(s=><button className={'style '+(s===p.style?'chosen':'')} key={s} onClick={()=>patch({style:s})}>{s}<span style={{fontSize:s==='Punchy'?24:19}}>Time <strong style={{color:s==='Clean'?'white':p.accent}}>{s==='Off'?'—':'together'}</strong></span></button>)}<h3>Word highlight</h3><div className="colors">{['#ffcb50','#b0fa71','#78e6ff','#ff987c','#ffffff'].map(c=><button aria-label={c} key={c} style={{background:c}} onClick={()=>patch({accent:c})}>{p.accent===c&&<Check/>}</button>)}</div><p>HeyGen timestamps follow the narration. Imported clips and storyboards use estimated word timing.</p></>}
+ {panel==='Insights'&&<><h3>Learn from published edits</h3><p>Enter the average percentage watched from your analytics. New episodes can reuse the pace, zoom rhythm and caption style of your best result.</p><label>Average watched (%)</label><input type="number" min="0" max="100" value={score} onChange={e=>Y(e.target.value)}/><button className="dark full" disabled={!score||+score<0||+score>100} onClick={()=>{patch({metrics:[...p.metrics||[],{rate:+score,title:p.title,hook:p.turns[0].speed,body:p.turns[1]?.speed||1,style:p.style,motion:p.motion,accent:p.accent}]});Y('')}}>Record this edit</button>{best&&<><h3>Highest retention</h3><p>{best.title} · {best.rate}% watched<br/>{best.style} · {best.hook}× opening · {best.body}× body</p><button className="btn" onClick={()=>patch({motion:best.motion,style:best.style,accent:best.accent,turns:p.turns.map((x,i)=>({...x,speed:i?best.body:best.hook}))})}>Apply these settings</button></>}{p.metrics?.map((r,i)=><p key={i}>{r.rate}% · {r.style} · {r.body}×</p>)}</>}
+ </div></>}
+ </aside>
+ <div className="canvas"><div className="badge"><span/> {draft?'Storyboard':'Preview'}</div><div className="ratio">9:16</div><div className="screen"><Player key={p.id} ref={player} component={Reel} inputProps={inputProps} durationInFrames={total} compositionWidth={1080} compositionHeight={1920} fps={fps} style={{width:'100%',height:'100%'}} clickToPlay doubleClickToFullscreen numberOfSharedAudioTags={4} acknowledgeRemotionLicense={false}/></div><button title="Fullscreen" className="expand" onClick={()=>player.current.requestFullscreen()}><Maximize/></button></div>
+ <aside className="right"><div className="tabs"><button className={tab==='Edit'?'sel':''} onClick={()=>J('Edit')}><SlidersHorizontal/> Edit</button><button className={tab==='Review'?'sel':''} onClick={()=>J('Review')}><MessageSquare/> Review {p.notes.length||''}</button></div>
+ <div className="scroll page">{tab==='Edit'?<>
+ <div className="row host"><Face name={t.speaker}/><div><b>{t.speaker}</b><small>{t.file?'Video & voice':'Needs a take'}</small></div><button className="btn" onClick={()=>open('Host take')}>{t.file?'Replace':'Create'}</button></div>
+ <div className="row"><label>Speed</label><select value={t.speed} onChange={e=>{stop();update({speed:+e.target.value});F(t.from);player.current.seekTo(t.from)}}>{[...new Set([.75,.9,1,1.1,1.2,1.25,1.3,1.4,1.5,t.speed])].sort().map(x=><option value={x} key={x}>{x}×</option>)}</select></div>
+ <div className="row"><label>Framing</label><input type="range" min="1" max="1.35" step=".01" value={t.zoom||1} onChange={e=>update({zoom:+e.target.value})}/><small>{Math.round((t.zoom||1)*100)}%</small></div>
+ <div className="row"><label>Auto punch-in</label><button aria-label="Toggle auto punch-in" className={'toggle '+(p.motion?'on':'')} onClick={()=>patch({motion:!p.motion})}><i/></button></div>
+ <hr/><div className="row"><h3>Cutaways</h3><small>{stamp(frame)}</small></div><div className="row cutBtns"><button className="btn" onClick={()=>A('B-roll')}><Images/>B-roll</button><button className="btn" onClick={()=>{stop();T(text||' ')}}><NotebookPen/> Explain</button></div>
+ {text&&<><input autoFocus maxLength="90" placeholder="Explain a key idea…" value={text} onChange={e=>T(e.target.value||' ')}/><div className="row"><button onClick={()=>T('')}>Cancel</button><button className="btn" disabled={!text.trim()} onClick={()=>addCut({kind:'text',text:text.trim(),duration:3})}>Insert text</button></div></>}
+ {t.cuts.map(c=><div key={c.id} className="row cut"><button onClick={()=>seek(t.from+Math.round(c.at*fps/t.speed))}>{c.thumb&&<img src={src+c.thumb}/>}{time(t.from+c.at*fps/t.speed)} · {(c.title||c.text).slice(0,20)}</button><button title="Remove cut" onClick={()=>update({cuts:t.cuts.filter(x=>x.id!==c.id)})}><X/></button></div>)}
+ <hr/>{feedback}</>:<>{feedback}<hr/>{settings}{!p.notes.length&&<p>Pause at any moment and leave a note. Ask the selected model to suggest a revision, then review it before applying.</p>}{p.notes.map(n=>{const s=turns.find(x=>x.id===n.turn);if(!s)return null;const f=s.from+Math.round(n.at*fps/s.speed);return <section className="note" key={n.id}><button className="link" onClick={()=>seek(f)}><Clock/>{stamp(f)} · {s.speaker}</button><p>{n.text}</p><div className="row"><button className="btn" onClick={()=>propose(n)}>Suggest edit</button><button onClick={()=>patch({notes:p.notes.map(x=>x.id===n.id?{...x,done:!n.done}:x)})}>{n.done?'Reopen':'Resolve'}</button></div></section>})}</>}</div></aside></main>
+ <Timeline p={p} frame={frame} seek={seek} play={()=>player.current.toggle()} playing={playing} back={()=>seek(frame-t.from>10?t.from:turns[t.index-1]?.from||0)} next={()=>seek(t.end)}/></div>
+ {modal&&<Modal title={modal} close={()=>M('')}>
+ {modal==='New episode'&&<NewProject best={best} create={v=>switchTo(v,true)}/>}
+ {modal==='Episodes'&&<><div className="row"><input value={rename} onChange={e=>Z(e.target.value)}/><button className="btn" disabled={!rename.trim()} onClick={()=>{patch({title:rename.trim()});M('')}}>Rename</button></div>{projects.map(x=><button key={x.id} className="episode" onClick={()=>switchTo(x)}><Film/>{x.title}<small>{stamp(length(x))}</small></button>)}<button className="dark" onClick={()=>M('New episode')}><Plus/> New episode</button></>}
+ {modal.endsWith('turn')&&<Edit t={editing} save={(name,txt)=>{if(editing.id){if(name!==editing.speaker||txt!==editing.text){const x=turn(name,txt);patch({turns:p.turns.map(v=>v.id===editing.id?{...x,id:v.id,speed:v.speed}:v),research:null})}}else patch({turns:[...p.turns,turn(name,txt,p.turns.length)],research:null});M('')}} remove={editing.id&&p.turns.length>1?()=>{patch({turns:p.turns.filter(x=>x.id!==editing.id),notes:p.notes.filter(n=>n.turn!==editing.id),research:null});M('');seek(0)}:null}/>}
+ {modal==='Models'&&<><p>CLI modes use the signed-in account. API keys are excluded from CLI sessions. No automatic switching.</p>{Object.entries(labels).map(([key,label])=><button className={'episode '+(provider===key?'chosen':'')} key={key} onClick={()=>{localStorage.provider=key;V(key);K(localStorage['model-'+key]||'')}}>{provider===key&&<Check/>}{label}<small>{statuses[key]||'Checking…'}</small></button>)}<label>Model ID for {labels[provider]} (optional)</label><input value={model} onChange={e=>{K(e.target.value);localStorage['model-'+provider]=e.target.value}} placeholder="Provider default"/><p>Plan limits and extra usage settings apply. Media providers bill separately. Configure API keys through Windows environment variables.</p><h3>Media accounts</h3>{['heygen','magnific'].map(k=>state.hosted?<div key={k} className="episode">{k==='heygen'?'HeyGen':'Magnific'}<small>{statuses[k]||'Checking…'} · Managed on host</small></div>:<button className="episode" key={k} onClick={()=>job({op:'authorize',provider:k},'Open '+k+' in your browser to reconnect this local app? No generation is requested.',()=>open('Models'))}>{k==='heygen'?'HeyGen':'Magnific'}<small>{statuses[k]||'Checking…'} · Reconnect</small></button>)}<button className="dark" onClick={()=>M('')}>Done</button></>}
+ {modal==='Host take'&&<><div className="row host"><Face name={t.speaker}/><b>{t.speaker}</b><small>{Math.ceil(t.duration)}s estimated</small></div><p>{t.text}</p><p>Use the existing Hindi voice and avatar in HeyGen, or import a recording. Cutaway positions adjust to fit the new take. Undo restores them.</p><div className="row">{upload('speaker','Import MP4')}<button className="primary" onClick={()=>job({op:'heygen',turn:{speaker:t.speaker,text:t.text}},'Spend HeyGen subscription credits on voice and Avatar 6 for this entire '+t.speaker+' turn (approximately '+Math.ceil(t.duration)+' seconds)? Cost varies. This is a production take.',v=>{update(attach(t,v));M('')})}>Generate take</button></div></>}
+ {modal==='Suggested edit'&&<><p>{String(suggestion.data.reason||'Review these changes.')}</p>{Object.entries(suggestion.data).filter(([k])=>k!=='reason').map(([k,v])=><p key={k}><b>{k}</b> · {String(v)}</p>)}<button className="primary" onClick={apply}>Apply suggestion</button></>}
+ {modal==='Export'&&<><p>Remotion render · H.264 + AAC · No generation credits</p>{missing.length?<p>Import or generate {missing.length} missing speaker take(s) before exporting. Select a turn and choose Create.</p>:<>{[['test','5-second test from playhead','720p'],['720','Full episode · '+stamp(total),'720p'],['1080','Full episode · '+stamp(total),'1080p']].map(([k,title,q])=><button key={k} className={'episode '+(quality===k?'chosen':'')} onClick={()=>U(k)}>{quality===k&&<Check/>}{title}<small>{q}</small></button>)}<button className="primary" onClick={()=>job({op:'export',quality,p,frame},null,v=>patch({exports:[v,...p.exports]}))}><Clapperboard/> Render MP4</button></>}{p.exports.map(x=><a className="episode" key={x.id} href={x.url} download><Download/> {x.quality==='test'?'Test':x.quality+'p'} · {x.duration.toFixed(1)}s <small>Download MP4</small></a>)}</>}
+ </Modal>}
+ {busy&&<div className="shade"><div className="busy"><LoaderCircle/>{busy}</div></div>}
+ {err&&<div className="error">{err}<button onClick={()=>E('')}><X/></button></div>}
+ </>
+}
+window.addEventListener('pageshow',e=>{if(e.persisted&&csrf)location.reload()})
+api('state').then(state=>createRoot(document.querySelector('#root')).render(<Studio state={state}/>)).catch(e=>document.querySelector('#root').innerText=e.message)
+

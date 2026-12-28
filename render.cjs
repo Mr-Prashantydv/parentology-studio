@@ -1,0 +1,15 @@
+const {bundle}=require('@remotion/bundler')
+const {renderMedia,selectComposition}=require('@remotion/renderer')
+const fs=require('fs'), path=require('path')
+;(async()=>{
+ const [id,port,quality,frame]=process.argv.slice(2)
+ const inputProps={p:JSON.parse(fs.readFileSync('data/jobs/'+id+'.json','utf8')),url:process.env.PARENTOLOGY_RENDER_URL||'http://127.0.0.1:'+port+'/media/'}
+ const browserExecutable=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(f=>fs.existsSync(f))
+ const serveUrl=await bundle({entryPoint:path.resolve('src/render.jsx')})
+ const config={serveUrl,inputProps,browserExecutable,chromiumOptions:{gl:'swangle'}}
+ const composition=await selectComposition({...config,id:'Parentology'})
+ let last=0; const start=Math.min(Number(frame||0),Math.max(0,composition.durationInFrames-150)); const range=quality==="test"?{frameRange:[start,Math.min(start+149,composition.durationInFrames-1)]}:{}
+ await renderMedia({...config,...range,composition,codec:'h264',audioCodec:'aac',pixelFormat:'yuv420p',outputLocation:path.resolve('data/exports/'+id+'.mp4'),scale:quality==='1080'?1:2/3,crf:19,concurrency:4,
+ onProgress:({progress})=>{const n=Math.floor(progress*100);if(n>last){last=n;console.log(n)}}})
+})().catch(e=>{console.error(String(e).replaceAll(process.env.PARENTOLOGY_RENDER_URL||'http://127.0.0.1:','[media]/'));process.exit(1)})
+

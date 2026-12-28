@@ -1,0 +1,138 @@
+"""Exercise owner-only hosting with disposable credentials, offline and without production jobs."""
+import http.client
+import secrets
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import time
+from unittest import TestCase
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+import server
+from owner_auth import Owner, COOKIE, FORM, IDLE, LIFETIME, LIMIT, COOLDOWN
+from render_media import source_url
+
+HOST = 'studio.example.test'
+ORIGIN = 'https://' + HOST
+
+
+class Hosted(TestCase):
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        for key in ('PROJECTS','MEDIA','EXPORTS','JOBS','DATA'):
+            folder=self.root/key
+            folder.mkdir()
+            hook=patch.object(server, key, folder)
+            hook.start()
+            self.addCleanup(hook.stop)
+        worker=patch.object(server.workers,'submit',side_effect=AssertionError('Production dispatch'))
+        worker.start()
+        self.addCleanup(worker.stop)
+        self.password = secrets.token_urlsafe(30)
+        self.owner=Owner(self.root/'private.db')
+        self.owner.set_password(self.password)
+        self.app=server.create_app(self.owner, HOST)
+        self.app.testing=True
+        self.client=self.app.test_client()
+
+    def get(self,path,**kwargs):
+        return self.client.get(path, base_url=ORIGIN, **kwargs)
+
+    def post(self,path,csrf,body=None):
+        return self.client.post(path, base_url=ORIGIN, json=body or {},
+            headers={'Origin':ORIGIN,'X-Studio':'1','X-Studio-CSRF':csrf})
+
+    def login(self,password=None, name='owner'):
+        response=self.get('/signin')
+        self.assertEqual(response.status_code,200)
+        token=self.client.get_cookie(FORM,domain=HOST)
+        self.assertTrue(token.secure and token.http_only)
+        return self.client.post('/signin',base_url=ORIGIN,headers={'Origin':ORIGIN},
+            data=dict(username=name,password=password or self.password,csrf=token.value))
+
+    def test_fails_closed_and_single_owner(self):
+        self.assertNotIn(self.password.encode(), self.owner.path.read_bytes())
+        with self.assertRaises(ValueError):self.owner.set_password('short',rotate=True)
+        with self.assertRaises(ValueError):self.owner.set_password(self.password)
+        with self.assertRaises(RuntimeError):server.create_app(Owner(self.root/'absent'), HOST)
+        with self.assertRaises(ValueError):server.create_app(self.owner,'*')
+        self.assertEqual(self.client.get('/signin',base_url='http://'+HOST).status_code,403)
+        self.assertIn(self.client.get('/',base_url='https://wrong.test').status_code,(400,403))
+        self.assertEqual(self.get('/').location,'/signin')
+        for path in ('/api/state','/assets/app.js','/exports/0123456789abcdef.mp4','/media/V1.thumb.jpg',
+                     '/api/providers','/api/jobs/t','/register','/data/owner.sqlite3'):
+            self.assertEqual(self.get(path).status_code,401)
+        self.assertEqual(self.get('/healthz').json,dict(status='ok'))
+
+    def test_sign_in_expiry_and_sign_out(self):
+        self.assertEqual(self.login('wrong').status_code,401)
+        self.assertEqual(self.login(name='other').status_code,401)
+        self.assertEqual(self.login().status_code,303)
+        cookie=self.client.get_cookie(COOKIE,domain=HOST)
+        self.assertTrue(cookie.http_only and cookie.secure and cookie.same_site=='Strict')
+        state=self.get('/api/state')
+        self.assertTrue(state.json['hosted'])
+        self.assertIn('no-store',state.headers['Cache-Control'])
+        self.assertIn('frame-ancestors',state.headers['Content-Security-Policy'])
+        self.assertEqual(self.post('/api/signout',state.json['csrf']).status_code,200)
+        self.assertIsNone(self.owner.session(cookie.value))
+        self.assertEqual(self.get('/api/state').status_code,401)
+        self.login()
+        with patch('owner_auth.time.time',return_value=time.time()+IDLE+1):
+            self.assertEqual(self.get('/api/state').status_code,401)
+
+    def test_absolute_expiry_and_rotation(self):
+        token,_=self.owner.login('owner',self.password)
+        start=time.time()
+        for offset in range(1800,LIFETIME,1800):
+            with patch('owner_auth.time.time',return_value=start+offset):
+                self.assertTrue(self.owner.session(token))
+        with patch('owner_auth.time.time',return_value=start+LIFETIME+1):
+            self.assertIsNone(self.owner.session(token))
+        self.login()
+        self.owner.set_password(secrets.token_urlsafe(25),rotate=True)
+        self.assertEqual(self.get('/api/state').status_code,401)
+        self.assertEqual(self.login().status_code,401)
+
+    def test_session_csrf_and_provider_confirmation(self):
+        self.assertEqual(self.client.post('/signin',base_url=ORIGIN,headers={'Origin':ORIGIN}).status_code,403)
+        self.assertEqual(self.login().status_code,303)
+        csrf=self.get('/api/state').json['csrf']
+        self.assertEqual(self.post('/api/signout','bad').status_code,403)
+        self.assertEqual(self.client.post('/api/save',base_url=ORIGIN,json={},
+            headers={'Origin':'https://wrong.test','X-Studio':'1','X-Studio-CSRF':csrf}).status_code,403)
+        self.assertEqual(self.post('/api/jobs',csrf,{'op':'research','provider':'codex'}).status_code,400)
+        self.assertEqual(self.post('/api/jobs',csrf,{'op':'authorize','confirmed':True}).status_code,400)
+        p=dict(id='test',title='Test',turns=[dict(text='Hello',speaker='Vimal',speed=1,duration=4,cuts=[])])
+        self.assertEqual(self.post('/api/save',csrf,p).status_code,200)
+        self.assertEqual(self.get('/api/state').json['projects'],[p])
+        (server.MEDIA/'test.jpg').write_bytes(b'img')
+        with self.get('/media/test.jpg') as response:
+            self.assertEqual(response.data,b'img')
+            self.assertNotIn('Access-Control-Allow-Origin',response.headers)
+        self.assertEqual(self.get('/data/owner.sqlite3').status_code,404)
+
+    def test_throttle_survives_restart(self):
+        for _ in range(LIMIT):
+            self.assertEqual(self.login('wrong').status_code,401)
+        self.client=server.create_app(Owner(self.owner.path),HOST).test_client()
+        self.assertEqual(self.login().status_code,429)
+        with patch('owner_auth.time.time',return_value=time.time()+COOLDOWN+2):
+            self.assertEqual(self.login().status_code,303)
+
+    def test_render_access_is_per_job(self):
+        (self.root/'take.mp4').write_bytes(b'fake-video')
+        (self.root/'unrelated.mp4').write_bytes(b'private')
+        with source_url({'turns':[dict(file='take.mp4',cuts=[])]},self.root) as base:
+            parsed=urlsplit(base)
+            for name,expected in ((parsed.path+'take.mp4',206), (parsed.path+'unrelated.mp4',404), ('/take.mp4',404)):
+                client=http.client.HTTPConnection('127.0.0.1',parsed.port,timeout=4)
+                try:
+                    client.request('GET',name,headers={'Range':'bytes=0-2'})
+                    response=client.getresponse()
+                    self.assertEqual(response.status,expected)
+                    if expected==206:self.assertEqual(response.read(),b'fak')
+                finally:
+                    client.close()

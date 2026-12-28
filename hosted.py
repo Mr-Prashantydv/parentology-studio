@@ -1,0 +1,67 @@
+"""HTTPS-only single-owner deployment behind the dedicated loopback reverse proxy."""
+import argparse
+import getpass
+import os
+from pathlib import Path
+import sys
+import warnings
+from waitress import serve
+
+from owner_auth import Owner
+
+ROOT = Path(__file__).resolve().parent
+PORT = 17946
+
+
+def configure(owner, rotate):
+    if not sys.stdin.isatty():
+        raise ValueError('Use an interactive terminal on the host. No passwords are read from arguments or files.')
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', getpass.GetPassWarning)
+        password = getpass.getpass('New owner password (at least 15 characters) ')
+        if password != getpass.getpass('Repeat password '):
+            raise ValueError('The passwords did not match.')
+    owner.set_password(password, rotate=rotate)
+    print('Password set for owner. Previous sessions revoked.')
+
+
+def application(owner, site):
+    from server import create_app
+    from media import NODE
+    if not NODE.is_file():
+        raise RuntimeError('Install Node.js on the host.')
+    for file in ['dist/index.html','templates/signin.html','node_modules/ffmpeg-static/ffmpeg.exe',
+                 'node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe','src/render.jsx','render.cjs']:
+        if not (ROOT / file).is_file():
+            raise RuntimeError('Missing service dependency '+file)
+    return create_app(owner, site)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('operation', choices=['init','rotate','check','serve'])
+    args = parser.parse_args()
+    account = Owner(ROOT / 'data' / 'owner.sqlite3')
+    if args.operation in ('init','rotate'):
+        return configure(account, args.operation=='rotate')
+    site = os.environ.get('STUDIO_DOMAIN','').strip().lower()
+    app = application(account, site)
+    if args.operation=='check':
+        client = app.test_client()
+        url = 'https://' + site
+        for path, expected in [('/healthz',200),('/signin',200),('/',303),('/api/state',401),('/media/check.mp4',401)]:
+            if client.get(path,base_url=url).status_code != expected:
+                raise RuntimeError('Access check failed for '+path)
+        print('Owner and application checks passed. Public DNS and TLS have not been tested.')
+        return
+    serve(app, host='127.0.0.1', port=PORT, threads=8, trusted_proxy='127.0.0.1',
+          trusted_proxy_headers={'x-forwarded-proto'}, clear_untrusted_proxy_headers=True,
+          max_request_body_size=360*1024**2, channel_timeout=180)
+
+
+if __name__=='__main__':
+    try:
+        main()
+    except (ValueError, RuntimeError, getpass.GetPassWarning) as error:
+        raise SystemExit(str(error))
+

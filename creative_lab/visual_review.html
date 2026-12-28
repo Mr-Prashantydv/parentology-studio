@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src 'self' file:;style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Shared Parenting · Creative revision</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(1160px,93%);color:#222d29;background:#f9f7f1;font:15px/1.42 "Segoe UI",sans-serif}
+header,.hero,footer,.metrics,.cap,li,.tools{display:flex;align-items:center;gap:14px}
+header,footer,.hero{justify-content:space-between}
+header,footer{padding:18px 0;border-bottom:1px solid #d4d8cc;font-size:13px}
+header strong{font:bold 19px Georgia;letter-spacing:-.6px}
+header strong:before{content:"P";display:inline-block;text-align:center;width:32px;font:italic bold 23px/32px Georgia;background:#c74b32;color:white;border-radius:50% 50% 50% 16%;margin-right:10px}
+.hero{margin:24px 0}
+h1,h2,p,ol,blockquote{margin:0}
+h1,h2{font:normal 56px/1.09 Georgia;letter-spacing:-.055em}
+h1 em,a,.added{color:#a43f25}
+.hero p,footer,p{color:#556258}p{margin-top:7px}
+.metrics{gap:25px}.metrics div{border-left:1px solid #ced3c7;padding-left:18px}
+.metrics b{display:block;font:26px Georgia;margin-top:4px;white-space:nowrap}
+small{font-size:11px;letter-spacing:1.15px;text-transform:uppercase;font-weight:650;color:#29584b}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:19px}
+button{background:#fffefa;border:1px solid #deded3;border-radius:12px;cursor:pointer;overflow:hidden;color:inherit;font:inherit;text-align:left;padding:0;min-width:0}
+button:hover,button[aria-expanded=true]{outline:2px solid #2c6557;outline-offset:2px}
+.cover{position:relative;aspect-ratio:.86;overflow:hidden;background:#e1dfd7}
+.cover img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 18%}
+button:nth-child(3) img,button:nth-child(7) img{object-position:50% 43%}
+button:nth-child(6) img{object-position:center 29%}
+.cover span,.cover i{position:absolute;top:10px;padding:4px 8px;font:600 12px "Segoe UI";border-radius:6px}
+.cover span{background:#152520db;color:white;left:10px}
+.cover i{right:10px;background:#ffe4cd;color:#90381e}
+.cap{padding:12px;display:grid;grid-template-columns:1fr auto;gap:6px}
+.cap b{font-size:16px;line-height:1.25;letter-spacing:-.25px;grid-column:1/-1;grid-row:1}
+time{color:#53615a;font:13px Consolas,monospace}.cap time{grid-column:2}.cap small{grid-row:2;letter-spacing:.3px}
+.tools{justify-content:space-between;margin:16px 0;font-size:13px;color:#53615a}
+article{display:grid;grid-template-columns:1fr 1.3fr;gap:36px;background:#fffefa;border:1px solid #e0dfd4;border-radius:15px;padding:27px}
+article[hidden]{display:none}#details{scroll-margin-top:14px}h2{font-size:32px;margin-top:8px}
+blockquote{font:19px/1.4 Georgia;margin:15px 0}
+li{align-items:flex-start;border-bottom:1px solid #e3e3da;padding:13px 0}
+li:first-child{padding-top:0}li:last-child{border:0;padding-bottom:0}
+li time{margin-top:4px}li img{width:60px;height:78px;object-fit:cover;border-radius:7px;object-position:center 33%}
+li small,li b{display:block}li p{font-size:14px;margin-top:2px}
+a{text-underline-offset:3px}.flag{color:#813e20;background:#fff1df;padding:10px 14px}
+footer{border:0;flex-wrap:wrap}footer a{margin-right:12px}
+@media(max-width:1000px){nav{gap:13px;grid-template-columns:repeat(3,1fr)}.hero{flex-wrap:wrap}.metrics div{padding-left:10px}.metrics{gap:16px}article{grid-template-columns:1fr}}
+@media(max-width:720px){nav{grid-template-columns:repeat(2,1fr)}header strong{font-size:16px}header small{font-size:10px;letter-spacing:.4px}
+h1{font-size:40px}.hero p{font-size:13px}.metrics{justify-content:space-between;width:100%;gap:6px}
+.metrics b{font-size:20px}.metrics div{padding-left:7px}.cap{display:flex;align-items:flex-start;flex-direction:column;gap:4px;padding:10px}
+.cap b{font-size:14px;min-height:36px}.cap small,.metrics small{font-size:10px;letter-spacing:0}article{padding:15px;gap:18px}
+.tools{display:block}.tools span{display:block;margin-bottom:5px}li img{width:40px;height:56px}li{gap:9px}li time{font-size:11px}}
+@media(max-width:380px){.metrics b{font-size:16px}header strong:before{display:none}nav{gap:9px}}
+</style>
+<div id="overview">
+<header><strong>Parentology Studio</strong><small>Creative revision &nbsp; / &nbsp; 02</small></header>
+<div class="hero"><div><h1>Shared <em>Parenting</em></h1><p>Vimal &amp; Navnidhi · $duration seconds · Original dialogue</p></div>
+<div class="metrics"><div><small>B-roll shots</small><b>$cuts</b></div><div><small>Screen time</small><b>$time</b></div><div><small>Motion cues</small><b>$motion</b></div></div></div>
+<nav aria-label="Scene guide">$tiles</nav>
+<div class="tools"><span>Select a scene for the script and shot timings.</span><span>Reference stills from the existing footage and earlier previews</span></div>
+</div>
+<div id="details">$panels</div>
+<footer><span>Two claims and nine clip rights checks remain open. No video rendered.</span><div><a href="../three-agent-live/index.html">Previous version</a><a href="review.json">Test results</a><a href="storyboard.json">Shot list</a></div></footer>
+<script>
+const buttons=[...document.querySelectorAll('nav button')]
+function choose(n){
+ buttons.forEach(btn=>btn.setAttribute('aria-expanded',String(btn.dataset.panel===n)))
+ document.querySelectorAll('article').forEach(section=>section.hidden=section.id!=='beat'+n)
+}
+buttons.forEach(btn=>btn.onclick=()=>{choose(btn.dataset.panel);document.querySelector('#details').scrollIntoView({block:'start'})})
+choose('3')
+</script>
+</html>

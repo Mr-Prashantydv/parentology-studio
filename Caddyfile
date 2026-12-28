@@ -1,0 +1,11 @@
+{
+    admin off
+}
+
+{$STUDIO_DOMAIN} {
+    encode zstd gzip
+    request_body {
+        max_size 360MiB
+    }
+    reverse_proxy 127.0.0.1:17946
+}

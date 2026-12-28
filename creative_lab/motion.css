@@ -1,0 +1,22 @@
+.motion-page .ink{position:absolute;z-index:2;left:4%;width:92%;top:44.7%;height:22.3%;overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 1px #341906b5) drop-shadow(0 2px 5px #1809097a)}
+.motion-page .picture:after,.motion-page #stage:after{background:linear-gradient(transparent 39%,#22150e38 49%,#20130e50 63%,#150d078a 87%,#130a02aa 100%)}
+.motion-page .ink[data-cue="reply"],.motion-page .ink[data-cue="voice"]{background:radial-gradient(ellipse,#25100b9c,transparent 70%)}
+.motion-page .ink[data-cue="question"]{top:47.5%;height:20.1%}
+.motion-page .cap,.motion-page #stage .cap{font-size:7.8cqw;line-height:1.12;top:75.2%;bottom:auto;transform:translateY(-50%)}
+.motion-page #changes{padding:16px 0;gap:22px}
+.motion-page #changes p{font:19px/1.44 Georgia;color:#5a463b;max-width:740px}
+.motion-page #changes a{min-width:max-content}
+.motion-page .picture .tag{font-size:4cqw}
+.motion-page .picture .cap{font-size:7.6cqw}
+.motion-page.first:not(.sheet) #opening{grid-template-columns:repeat(3,minmax(0,1fr));gap:25px}
+.motion-page .open-card .cardtitle{font-size:18px}
+.motion-page.sheet.first .cardtitle{font-size:17px}
+.motion-page.sheet.first .intro h1{font-size:40px}
+.motion-page .open-card:hover .ink{filter:drop-shadow(0 1px 4px #0008)}
+@media(max-width:760px){
+ .motion-page.first:not(.sheet) #opening{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 12px}
+ .motion-page #changes{display:block}.motion-page #changes p{font-size:16px;margin-bottom:9px}
+ .motion-page .open-card .cardtitle{font-size:14px}
+ .motion-page .picture .tag{font-size:4.5cqw}
+}
+

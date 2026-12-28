@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Shared Parenting · Parentology Studio</title>
+<style>
+*{box-sizing:border-box}
+:root{--text:#202d29;--ink:#52605b;--red:#a53e26;--line:#d8d9ce;--green:#285c50}
+body{margin:auto;width:min(1100px,92%);background:#f9f8f3;color:var(--text);font:15px/1.4 "Segoe UI",sans-serif}
+h1,h2,p{margin:0}header,section,footer,.brand,.summary,.row,.scene{display:flex;align-items:center}
+header,footer,.row{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:18px 0;margin-bottom:27px}
+.brand{gap:10px;font:bold 19px Georgia,serif;letter-spacing:-.5px}
+.brand i{background:#cd5339;color:white;border-radius:50% 50% 50% 16%;font:italic 700 23px/33px Georgia;width:33px;text-align:center}
+.label,.legend,small,.record,time{font-size:12px;color:var(--ink)}
+.label{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.record{font-weight:600;display:flex;gap:7px;align-items:center;color:var(--green)}
+.record:before{content:"";background:#397662;width:7px;height:7px;border-radius:50%}
+main{display:grid;grid-template-columns:min(36%,400px,44vh) minmax(0,1fr);gap:clamp(24px,4.6vw,64px);align-items:start}
+aside{position:sticky;top:18px}
+video,.empty{width:100%;display:block;aspect-ratio:9/16;background:#25322c;color:white;border-radius:16px;box-shadow:0 8px 22px #1a332015}
+.empty{display:grid;place-items:center;padding:26px}
+.legend{text-align:center;margin-top:10px}
+h1{font:normal clamp(40px,5.4vw,67px)/1.05 Georgia,serif;letter-spacing:-.055em;margin:5px 0 10px}
+h1 i{color:var(--red);font-weight:400}
+.meta{color:var(--ink);font-size:14px}
+.summary{margin:24px 0;gap:18px;align-items:stretch}
+.summary>div{flex:1;border-top:2px solid var(--green);padding-top:8px}
+.summary strong{display:block;font-weight:650;font-size:15px}
+.summary b{font-size:11px;color:var(--green);padding-right:7px;vertical-align:1px}
+.summary p{margin-top:4px;font-size:13px;color:var(--ink)}
+h2{font:normal 26px Georgia,serif;letter-spacing:-.8px}
+.row{border-bottom:1px solid var(--line);padding-bottom:10px}
+.scene{font:inherit;font-weight:500;color:inherit;background:none;border:0;gap:15px;width:100%;padding:6px 8px 6px 3px;min-height:51px;border-bottom:1px solid var(--line);text-align:left;cursor:pointer}
+.scene img{width:40px;height:40px;object-fit:cover;object-position:50% 42%;border-radius:7px}
+.scene time{font:13px Consolas,monospace;flex:none}
+.scene small{white-space:nowrap;margin-left:auto}
+.scene[aria-current=true]{background:#e2ece4;color:#19493b;box-shadow:inset 3px 0 var(--green)}
+.scene[aria-current=true] time{color:#19493b}
+.scene:not(:disabled):hover{background:#efeade}
+.scene:focus-visible{outline:2px solid var(--green)}
+.scene:disabled{cursor:default}
+.scene time{padding-left:7px}
+em{display:inline-block;color:var(--red);font:600 11px "Segoe UI",sans-serif;background:#f6e3d8;border-radius:5px;padding:3px 6px;margin-left:5px;vertical-align:2px}
+section{margin:32px 0 18px;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+article{border-top:1px solid var(--line);padding-top:14px}
+article p{font-size:14px;line-height:1.55;margin-top:5px}
+a{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+article a{font:600 13px "Segoe UI",sans-serif}
+footer{padding:20px 0 30px;border-top:1px solid var(--line);margin-top:27px;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink)}
+nav{display:flex;gap:17px}
+@media(max-width:930px){.summary{gap:10px}.scene{font-size:14px;gap:9px}.scene small{display:none}}
+@media(max-width:740px){
+ body{max-width:520px}header{margin-bottom:20px}.brand{font-size:16px;gap:7px}.brand i{font-size:20px;width:27px;line-height:27px}
+ .record{font-size:11px}main{display:flex;flex-direction:column;gap:18px}.details{display:contents}
+ .intro{order:-1}aside{position:static;margin:auto;width:min(100%,33vh,320px)}h1{font-size:clamp(37px,9.8vw,50px)}
+ .summary{margin:3px 0 0;gap:12px}.summary>div{min-width:0}.summary strong{font-size:14px}.summary b{display:none}
+ .summary p{font-size:12px}.timeline,.summary{width:100%}.scene{font-size:13px;gap:8px}.scene time{font-size:12px}
+ .scene img{width:34px;height:38px}.notes{grid-template-columns:1fr}section{margin-top:24px;gap:5px}
+ .meta{font-size:13px}footer{margin-top:20px}article p{font-size:13px}
+}
+@media(max-width:380px){.row small,.record:before{display:none}.record{font-size:10px}.summary{gap:9px}.brand{font-size:15px}}
+</style>
+<header><div class="brand"><i>P</i>Parentology Studio</div><div class="record">Offline replay · 0 credits</div></header>
+<main>
+<aside>$player</aside>
+<div class="details">
+<div class="intro">
+<div class="label">Three-agent review</div>
+<h1>Shared <i>Parenting</i></h1>
+<p class="meta">$cast · $duration seconds · 9:16</p>
+$fallback
+</div>
+<div class="summary">
+<div><strong><b>01</b>Director</strong><p>$words words preserved<br>Both recordings reused</p></div>
+<div><strong><b>02</b>Research</strong><p>$sources sources · $covered/$cues cues<br>$available vertical options</p></div>
+<div><strong><b>03</b>Creative</strong><p>$shots shots · $cuts cutaways<br>$motion motion graphics</p></div>
+</div>
+<div class="timeline">
+<div class="row"><h2>Scene guide</h2><small>$beats scenes · $captions caption groups</small></div>
+$scenes
+</div>
+</div>
+</main>
+<section><h2>Director’s review</h2><small>$flags unverified claims · $rights clips awaiting rights review</small></section>
+<div class="notes">$notes</div>
+<footer><span>Saved Codex responses · Original project unchanged</span>
+<nav><a href="review.json">Run details</a><a href="storyboard.json">Storyboard</a><a href="../director-research-live/index.html">Research</a></nav></footer>
+<script>
+const player=document.querySelector('video')
+const scenes=Array.from(document.querySelectorAll('.scene'))
+if(player){
+  function highlight(){
+    const index=scenes.findLastIndex(item=>Number(item.dataset.time)<=player.currentTime+0.001)
+    scenes.forEach((item,i)=>item.setAttribute('aria-current',String(index===i)))
+  }
+  scenes.forEach(item=>item.addEventListener('click',()=>{
+    player.currentTime=Number(item.dataset.time)
+    if(innerWidth<=740)player.scrollIntoView({block:'center'})
+    player.play().catch(()=>player.focus())
+  }))
+  player.addEventListener('timeupdate',highlight)
+  player.addEventListener('seeked',highlight)
+  highlight()
+}
+</script>
+</html>

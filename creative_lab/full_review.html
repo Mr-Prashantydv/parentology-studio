@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file:; media-src 'self' file:">
+<title>Shared Parenting · Full preview · Parentology</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f6ef;color:#28251e;font:15px/1.4 'Segoe UI',Arial,sans-serif}
+main{width:min(100% - 68px,1024px);margin:auto;padding-bottom:20px}
+header,footer,nav,.brand,.actions,button{display:flex;align-items:center}
+header,footer{justify-content:space-between;color:#655f56;font-size:13px}
+header{padding:17px 0;border-bottom:1px solid #ddd9cf}
+.brand{font-size:19px;color:#292621;font-weight:700;letter-spacing:-.55px}
+.brand i{font:bold italic 24px/32px Georgia;background:#f76943;color:white;text-align:center;border-radius:50% 50% 50% 12%;width:32px;height:32px;margin-right:10px}
+.brand span{font-weight:400;color:#686355;margin-left:5px}
+.eyebrow{font-size:11px;color:#b54424;letter-spacing:1.5px;text-transform:uppercase;font-weight:750}
+article{display:grid;grid-template-columns:42% minmax(0,1fr);gap:55px;align-items:center;padding:26px 0}
+.screen{align-self:start;position:sticky;top:22px;background:#181410;border-radius:17px;overflow:hidden;box-shadow:0 14px 34px #3f291f21;aspect-ratio:9/16;max-height:calc(100dvh - 54px);max-width:100%;margin:auto}
+video{display:block;height:100%;width:100%;object-fit:contain}
+h1{font:400 clamp(41px,4.4vw,62px)/1.06 Georgia;letter-spacing:-.055em;margin:8px 0 12px}
+p{margin:0 0 12px;color:#656055}
+.actions,nav{gap:12px;flex-wrap:wrap}
+button,a{font:inherit;color:inherit;cursor:pointer}
+button{border:0;padding:0;background:none;text-align:left}
+a{color:#a64023;text-underline-offset:3px}
+.actions{margin:22px 0 28px}
+.actions button{background:#27241e;color:white;border-radius:28px;font-weight:600;font-size:14px;padding:13px 22px;gap:12px}
+.actions button i{font:12px Arial;color:#fcc379}
+.actions button+button{border:1px solid #ccc6b8;color:#292621;background:none}
+button:focus-visible,a:focus-visible{outline:3px solid #e37048;outline-offset:3px}
+.actions button:hover{color:white;background:#b24424;border-color:#b24424}
+#chapters{display:grid;gap:3px;margin:9px 0 16px}
+#chapters button{gap:12px;width:100%;padding:7px 12px 7px 7px;border-radius:9px;line-height:1.19}
+#chapters button:hover{background:#eeeade}
+#chapters button.active{background:#f4e6d6}
+#chapters img{display:block;width:48px;height:50px;border-radius:6px;object-fit:cover;object-position:50% 38%}
+#chapters button span{flex:1;font-weight:600}
+#chapters small{display:block;font-size:12px;color:#645f56;font-weight:400;margin-top:4px}
+#chapters time{font:13px Consolas,monospace;color:#8a422c}
+#chapters button.active time{font-weight:700}
+footer{border-top:1px solid #ddd9cf;gap:10px;padding:17px 0 0;flex-wrap:wrap}
+#status{color:#6b6359;font-size:13px;margin:10px 0}
+@media(max-width:865px){main{width:calc(100% - 38px)}article{gap:22px}.actions button{font-size:13px;padding:11px 13px}#chapters button{gap:9px}}
+@media(max-width:700px){
+main{width:calc(100% - 32px)}header{padding:11px 0}header .eyebrow{font-size:9px}.brand{font-size:17px}
+article{display:flex;flex-direction:column;padding:16px 0;align-items:stretch}
+.screen{position:relative;top:auto;height:min(58dvh,140vw);margin:auto;align-self:center;width:auto}
+h1{font-size:38px}p{font-size:13px}.actions{margin:14px 0 22px;gap:7px}.actions button{padding:11px 13px}
+#chapters small{font-size:11px}#chapters button{font-size:14px}
+}
+@media(max-width:380px){.brand span{display:none}.actions button{padding:10px;font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+ <header><div class="brand"><i>P</i>Parentology <span>Studio</span></div><div class="eyebrow">Full preview &nbsp; / &nbsp; V4</div></header>
+ <article>
+  <div class="screen"><video id="movie" controls playsinline preload="metadata" poster="../creative-storyboard-v3/frames/test-62.jpg" src="Shared-Parenting-full-preview.mp4"></video></div>
+  <section>
+   <div class="eyebrow">Vimal &amp; Navnidhi</div>
+   <h1>Shared Parenting</h1>
+   <p>50.8 seconds &nbsp; · &nbsp; 9:16 &nbsp; · &nbsp; Original Hinglish dialogue</p>
+   <div class="actions"><button id="all"><i aria-hidden="true">▶</i> Play from start</button><button id="new">Start at 16s ↗</button></div>
+   <div class="eyebrow">Jump to a scene</div>
+   <div id="chapters"></div>
+   <div id="status" role="status"></div>
+  </section>
+ </article>
+ <footer>For review. Two claims and stock rights remain open.<nav><a href="../director-research-live/index.html">Research</a><a href="Shared-Parenting-full-preview.mp4" download>Save MP4 ↓</a></nav></footer>
+</main>
+<script>
+const film=document.querySelector('#movie'),menu=document.querySelector('#chapters')
+const scenes=[
+[0,'Who takes care?','The heart, the question and the seedling','../creative-storyboard-v3/frames/test-62.jpg'],
+[227,'Navnidhi’s reply','Her voice and the return of the heart','../creative-storyboard-v3/frames/test-284.jpg'],
+[480,'The school morning','Notebooks, the orange bag and shoelaces','frames/frame-584.jpg'],
+[649,'A question about time','A clock inside a thought bubble','frames/frame-683.jpg'],
+[793,'Possible explanations','Three paths and a pause for the questions','frames/frame-831.jpg'],
+[1034,'Everyday routines','Getting dressed, reading and colouring','frames/frame-1242.jpg'],
+[1304,'Growing up together','The plant grows into a tree and the heart returns','frames/frame-1393.jpg']]
+function play(frame){
+ film.currentTime=frame/30
+ film.play().catch(()=>document.querySelector('#status').textContent='Press play on the video to continue.')
+ if(innerWidth<=700)film.scrollIntoView({block:'center'})
+}
+document.querySelector('#all').onclick=()=>play(0)
+document.querySelector('#new').onclick=()=>play(480)
+for(const [frame,title,line,pic] of scenes){
+ const b=document.createElement('button')
+ b.innerHTML='<img alt="" src="'+pic+'"><span>'+title+'<small>'+line+'</small></span><time>'+(frame/30).toFixed(2)+'s</time>'
+ b.onclick=()=>play(frame)
+ menu.appendChild(b)
+}
+function update(){
+ const f=Math.round(film.currentTime*30)
+ for(const [i,b] of [...menu.children].entries()){
+   const active=f>=scenes[i][0]&&(!scenes[i+1]||f<scenes[i+1][0])
+   b.classList.toggle('active',active)
+   if(active)b.setAttribute('aria-current','true')
+   else b.removeAttribute('aria-current')
+ }
+}
+film.ontimeupdate=update
+film.onplay=()=>document.querySelector('#status').textContent=''
+update()
+</script>
+</body>
+</html>

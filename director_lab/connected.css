@@ -1,0 +1,21 @@
+.flags,.papers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.flags article,.papers article,.question{border:1px solid var(--line);padding:19px 22px;background:white;border-radius:14px}
+.flags article{border-left:4px solid var(--warm)}
+.flags h3{margin:9px 0;letter-spacing:-.02em}
+.flags h3 a,.papers h3 a{color:var(--ink);text-decoration:none}
+.flags h3 a:hover,.papers h3 a:hover{text-decoration:underline}
+.flags p,.papers p{font-size:14px}
+.brief{color:var(--ink);font-size:17px;max-width:985px}
+.verdict{display:inline-block;font-size:12px;font-weight:600;margin-top:10px;padding:3px 9px;border-radius:6px;background:#eae9e5;color:#535450;text-transform:capitalize}
+.verdict.supported{background:#e4f4eb;color:#195837}
+.verdict.unverified{background:#fff0de;color:#8c3a0d}
+.limit{margin-top:10px;color:#695849}
+.all{font-weight:600;font-size:15px}
+details{margin-top:16px}
+details p,.question{margin-top:9px}
+summary{font-size:14px;color:#5c615c}
+.papers{margin-top:20px;overflow-wrap:anywhere}
+.papers small{letter-spacing:.4px}
+.papers h3{font-size:18px;margin-top:10px}
+@media(max-width:750px){.flags,.papers{grid-template-columns:1fr}.flags article,.papers article,.question{padding:16px}.intro p{font-size:13px}.brief{font-size:15px}.totals a{padding:0 12px}.totals a:first-child{padding-left:0}.totals a:last-child{padding-right:0}.bar small{letter-spacing:.8px}.beat time{display:block;margin:4px 0}}
+@media(max-width:420px){nav div{gap:9px}nav a{font-size:11px}.brand{font-size:14px}.totals a{font-size:12px}}

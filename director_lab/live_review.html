@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file:">
+<title>Shared Parenting · Live storyboard</title>
+<style>
+:root{--green:#255547;--ink:#222e28;--muted:#53615b;--coral:#ac3e23;--border:#d7dcd1}
+*{box-sizing:border-box}
+body{max-width:1150px;width:92%;margin:auto;color:var(--ink);background:#faf9f4;font:15px/1.45 "Segoe UI",sans-serif}
+header,.label,footer,.outcome,.row,.scene,.shot,.line,.kicker,.brand{display:flex;align-items:center}
+header,footer,.outcome,.row{justify-content:space-between;gap:16px}
+header,footer{padding:19px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.brand{gap:9px;font:bold 19px Georgia;letter-spacing:-.6px}
+.brand i{color:#fff;background:#c74b32;text-align:center;font:italic 700 24px/34px Georgia;width:34px;border-radius:50% 50% 50% 16%}
+.label{gap:8px;font-size:13px;font-weight:600;color:var(--green)}
+.label:before{content:"";width:8px;height:8px;border-radius:50%;background:#348368}
+h1,h2,h3,p,ol{margin:0}
+h1{font:normal clamp(41px,6vw,68px)/1.06 Georgia;letter-spacing:-.055em;margin:7px 0 9px}
+h1 i{color:var(--coral)}
+h2{font:normal clamp(26px,3vw,37px)/1.13 Georgia;letter-spacing:-.035em;margin:7px 0 18px}
+h3,summary{font:24px Georgia;letter-spacing:-.5px}
+.kicker,small{font-size:11px;font-weight:700;letter-spacing:1.2px;color:var(--green);text-transform:uppercase}
+small{display:block;font-size:10px;letter-spacing:1px;margin-bottom:4px}
+p,footer{color:var(--muted)}
+a{color:var(--coral);text-decoration:underline;text-underline-offset:3px}
+button,summary{cursor:pointer}
+button{color:inherit;background:none;border:0;font:inherit;text-align:left}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.outcome{margin:30px 0 24px}
+.review-box{text-align:right}
+.review-box strong{font-weight:600;display:block;margin:0 0 9px}
+.flag,em{background:#f6e1d3;color:#953c25;font-weight:600;border-radius:6px}
+.flag{font-size:13px;margin:0 0 5px 8px;padding:7px 12px}
+.flag:hover{background:#f1cebc}
+em{display:inline-block;padding:2px 6px;font-size:11px;letter-spacing:0;font-style:normal;text-transform:none;margin-left:4px}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px;margin:0 0 32px}
+.stages>div{border-top:2px solid var(--green);padding-top:11px}
+.stages p{font-size:14px;margin-top:6px}
+.stages b{font-weight:650}
+.stages b span{color:var(--green);font-size:11px;vertical-align:2px;margin-right:9px}
+main{display:grid;grid-template-columns:minmax(282px,32%) minmax(0,1fr);align-items:start;gap:clamp(24px,4vw,62px)}
+aside{position:sticky;top:18px}
+.row{padding:8px 0 12px;border-bottom:1px solid var(--border)}
+.scene{width:100%;gap:16px;padding:13px 10px;border-bottom:1px solid var(--border);font-weight:500;font-size:14px;min-height:56px}
+.scene time,.shot time{flex-shrink:0;color:var(--muted);font:13px Consolas,monospace}
+.scene[aria-current=true]{background:#e2ece3;color:#174239;box-shadow:inset 3px 0 var(--green)}
+.scene:hover{background:#eeece5}
+.hint{margin-top:17px;font-size:13px}
+#panels{scroll-margin-top:12px}
+article{background:#fffefa;border:1px solid #dfe1d8;border-radius:16px;padding:clamp(16px,2.5vw,31px)}
+.line{align-items:flex-start;gap:17px}
+.line p{font:18px/1.4 Georgia;color:var(--ink);margin-top:4px}
+.line img{width:73px;aspect-ratio:3/4;object-fit:cover;object-position:center 10%;border-radius:9px}
+.line strong{font-size:13px;color:var(--green)}
+.treatment{margin:16px 0}
+.claim{border-left:3px solid #cca27b;background:#f7f1e7;font-size:13px;padding:11px 15px;margin-bottom:5px}
+.claim p{color:#584c40;margin-top:3px}
+.claim a{margin-right:6px}
+ol{padding:0;list-style:none}
+.shot{gap:15px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--border)}
+.shot:last-child{padding-bottom:0;border-bottom:0}
+.shot time{margin-top:3px}
+.shot b,.sources b{font-weight:600;display:block}
+.shot p,.sources p{font-size:14px;margin-top:3px}
+.still{width:72px;height:80px;object-fit:cover;object-position:center 31%;border-radius:8px}
+details{padding:20px 0;border-top:1px solid var(--border);scroll-margin-top:12px}
+#notes{margin-top:32px}
+summary{font-size:23px}
+details>p{margin:12px 0 0}
+.sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:24px}
+.sources li{padding:14px 0 0;border-top:1px solid var(--border);scroll-margin-top:15px;overflow-wrap:anywhere}
+.sources li:target{background:#f5eee1}
+footer{font-size:13px;border-top:1px solid var(--border);border-bottom:0;padding-bottom:38px}
+footer a{margin-right:16px}
+[hidden]{display:none}
+@media(max-width:800px){
+ header{gap:10px}.outcome{display:block}.review-box{text-align:left;margin-top:18px}
+ .flag{margin-left:0;margin-right:9px}
+ .stages{gap:15px}.stages b span{display:none}.stages p{font-size:13px}
+ main{display:block}aside{position:static;margin-bottom:20px}
+ nav{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:6px;padding:2px 0 7px}
+ .scene{flex:none;display:block;width:160px;scroll-snap-align:start;padding:9px;font-size:13px}
+ .scene time{display:block;margin-bottom:6px}.scene span{display:block}
+ h2{font-size:29px}.hint{margin-top:5px}.sources{grid-template-columns:auto}
+}
+@media(max-width:510px){
+ .brand{font-size:16px}.brand i{width:27px;font-size:20px;line-height:27px}.label{font-size:11px}
+ header{padding:15px 0}.outcome{margin:22px 0 16px}.outcome p{font-size:14px}
+ .stages{gap:12px;margin-bottom:18px}.stages p{font-size:12px}.stages b{font-size:14px}
+ .line img{width:57px}.line{gap:12px}.line p{font-size:16px}.shot{gap:9px;flex-wrap:wrap}
+ .shot time{font-size:12px}.shot div{flex:1 1 130px}.still{width:47px;height:59px}
+ .shot b,.shot p{font-size:13px}.review-box strong{font-size:13px}.flag{font-size:12px}
+}
+@media print{[hidden]{display:block}main{display:block}aside{display:none}article{break-inside:avoid;margin:10px 0}}
+</style>
+<header><div class="brand"><i>P</i>Parentology Studio</div><div class="label">Live run complete</div></header>
+<div class="outcome">
+<div><div class="kicker">Three-agent storyboard</div><h1>Shared <i>Parenting</i></h1>
+<p>Vimal 1× &nbsp; / &nbsp; Navnidhi 1.3× &nbsp; · &nbsp; $duration seconds &nbsp; · &nbsp; 9:16</p></div>
+<div class="review-box"><strong>Lines to review before production</strong>$flags</div>
+</div>
+<div class="stages">
+<div><b><span>01</span>Director</b><p>$words original words · 2 recordings<br>Both voices and speeds preserved</p></div>
+<div><b><span>02</span>Research</b><p>$sources sources · $images new visual references<br>$clips previously checked vertical clips</p></div>
+<div><b><span>03</span>Creative</b><p>$shots shots · $cuts B-roll selections<br>$graphics motion cues · $captions caption groups</p></div>
+</div>
+<main>
+<aside><div class="row"><h3>Scenes</h3><small>Start time</small></div>
+<nav aria-label="Scenes">$nav</nav>
+<p class="hint">Select a scene to read the script, research notes and proposed shots. Images are reference stills. No new video was rendered.</p>
+</aside>
+<div id="panels" aria-live="polite">$panels</div>
+</main>
+<details id="notes"><summary>Director’s brief &amp; open questions</summary>
+<p>$brief</p><ul>$gaps</ul>
+<p>Check the original files and usage rights for all $cuts stock selections before publishing.</p></details>
+<details id="sources"><summary>Research &amp; visual references</summary>
+<p>$summary</p><p>Research checked descriptions and credits on the four visual reference pages. The images themselves still need visual review.</p>
+<ol class="sources">$references</ol></details>
+<details><summary>Three Codex CLI sessions</summary>
+<p>$timing · $actions web actions during Research</p>
+<p>CLI usage totalled $input_tokens input tokens including $cached_tokens cached tokens, and $output_tokens output tokens. The CLI does not report a final credit charge.</p>
+<p>$checks handoff checks passed. No automatic retry, paid API, avatar generation, stock purchase or project edit.</p></details>
+<footer><span>Editorial review · Production paused</span>
+<div><a href="storyboard.json">Storyboard</a><a href="live-audit.json">Session checks</a><a href="final-review.json">Director review</a></div></footer>
+<script>
+const menu=[...document.querySelectorAll('.scene')],panels=[...document.querySelectorAll('article')]
+function select(n,jump){
+  for(const p of panels)p.hidden=p.dataset.beat!==n
+  for(const btn of menu)btn.setAttribute('aria-current',String(btn.dataset.scene===n))
+  if(jump){
+    const btn=menu.find(b=>b.dataset.scene===n)
+    if(innerWidth<=800)btn.scrollIntoView({block:'nearest',inline:'nearest'})
+    const top=document.querySelector('#panels').getBoundingClientRect().top
+    if(top<0 || top>innerHeight*.4)document.querySelector('#panels').scrollIntoView({block:'start'})
+  }
+}
+document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>select(b.dataset.scene,true))
+document.querySelectorAll('.claim a').forEach(a=>a.onclick=()=>document.getElementById('sources').open=true)
+select('1',false)
+</script>
+</html>
