@@ -88,6 +88,9 @@ def validate_cut(r):
             check(cut['at']>=end-.0001 and cut['duration']>0 and
                   cut['at']+cut['duration']<=t['duration']+.001,'A cut is outside the recording.')
             end=cut['at']+cut['duration']
+        for scene in t.get('scenes',[]):
+            check(all(c['at']+c['duration']<=scene['at']+.0001 or c['at']>=scene['end']-.0001
+                      for c in t['cuts']), 'A planned shot covers an illustration.')
         check(all(0<=g['at']<g['end']<=t['duration']+.001 for g in t.get('graphics',[])),
               'A motion cue exceeds its turn.')
     return sum(len(t['cuts']) for t in p['turns'])

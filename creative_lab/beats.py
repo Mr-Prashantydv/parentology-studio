@@ -1,6 +1,7 @@
 """Compile short, timed presenter cutaways. All times on a turn are source seconds."""
 import math
 from media import check
+from . import narration
 
 PROMPT = """
 For this edit also return a "beats" list inside each turn. Use the exact one-based
@@ -11,11 +12,17 @@ leave time on the presenter between cutaways and hold on the closing emotion.
 Keep the supplied spoken script intact."""
 
 NARRATION_PROMPT = """
-This is audio narration with no visible presenters. Fill the timeline with relevant
-footage, stills or animated illustration. Include a beats list per turn with exact
-one-based focus positions from Research. Pick only verified candidate IDs at each
-focus. Prefer a relevant opening shot. A null ID signals full-screen illustration.
-Use a metaphor for emotions and abstract ideas. Keep every spoken word intact."""
+This is a voice-only reel. Build the picture from the spoken words. Each take includes
+word starts and reserved illustration ranges in source seconds. Let the editor draw
+those ranges. Fill the gaps with the strongest verified footage for the action.
+Start on the subject or object in the question. A close view of the real object
+can establish context without claiming a reaction the clip doesn't show.
+For each turn supply "beats":[{"focus":1,"assetId":"candidate ID","graphic":"spark"}]
+using only exact one-based Research positions and that position's listed IDs.
+Choose a distinct action for the next shot. Use null for missing or unsuitable
+footage. Direct literal matches may be retained by the editor. Don't invent scenes
+in prose. For a clear spoken reaction you can add "punchWord" to the turn with the
+one-based word number to cut closer. Preserve every spoken word and its timing."""
 
 def anchors(t):
     """Same weighted estimates as the player for a recording without timestamps."""
@@ -119,7 +126,7 @@ def source_start(beat,key,item,duration,lead=0,previous=None):
     centre,_=max(evidence,key=rank)
     return round(fit(centre-.5*duration),5)
 
-def windows(points, seconds, beats, media, used, elapsed, discovery, searches, voice, trims=None):
+def windows(points, seconds, beats, media, used, elapsed, discovery, searches, voice, trims=None, *, narration_span=False):
     """Choose a few distinct actions. Keep adjacent clips for short spoken lists."""
     start_limit=0 if voice else 1.1
     if trims is None:trims={}
@@ -158,7 +165,7 @@ def windows(points, seconds, beats, media, used, elapsed, discovery, searches, v
         if key in used and result and t-result[-1]['at']<3.6:
             continue
         start=min(points+[seconds],key=lambda x:abs(x-(t-.68)))
-        if voice and not result:start=0
+        if voice and not result and (not narration_span or t<=1.4):start=0
         start=max(boundary,start)
         if start>t+.4 or seconds-start<.85:continue
         length=(2.35,2.7,2.12,2.55)[len(result)%4]
@@ -174,7 +181,9 @@ def windows(points, seconds, beats, media, used, elapsed, discovery, searches, v
             end=max(start+1.1,next_start-1)
         close=[x for x in points+[seconds] if .8<=x-start<=length+.16 and x<=seconds]
         if close:end=min(close,key=lambda x:abs(x-end))
-        if key:end=min(end,start+media[key]['duration']-.04)
+        if key and narration_span and j==len(slots)-1 and 0<seconds-end<=1.15:
+            end=seconds
+        if key:end=min(end,start+media[key]['duration']-(.06 if narration_span else .04))
         duration=end-start
         if duration<.8 or (not voice and covered+duration>max(2.5,seconds*.54)):continue
         shot=dict(assetId=key,at=start,duration=duration,query=b['query'] or media[key]['title'],rate=1)
@@ -189,6 +198,21 @@ def windows(points, seconds, beats, media, used, elapsed, discovery, searches, v
         covered+=duration
         boundary=end+(0 if adjacent or voice else 1.0)
     return result
+
+
+def narration_windows(turn,shot,choice,points,beats,media,used,elapsed,discovery,searches,trims,motion):
+    cues=narration.picture_beats(turn,shot,beats,media)
+    cuts=[]
+    for start,end,slots in narration.segments(turn,points,cues):
+        # Keep the original one-based indices. Clamp anchors outside the active
+        # interval so a trim cannot extend into an illustration.
+        local=[max(0,min(end-start,x-start)) for x in points]
+        for cut in windows(local,end-start,slots,media,used,elapsed+start,
+                           discovery,searches,True,trims,narration_span=True):
+            cut['at']+=start
+            cuts.append(cut)
+    narration.accent(turn,points,cuts,media,choice,motion)
+    return cuts
 
 def keep_marks_on_presenter(graphics, cuts):
     """Avoid letting a drawing carry across a brief close-up at a cut boundary."""
@@ -229,20 +253,33 @@ def compile_signature(r, notes, plan, media, motifs):
         check(all(type(b['focus']) is int and 1<=b['focus']<=len(points) and b['graphic'] in motifs and
                   all(key in media for key in b['candidates']) for b in beats),'Invalid Research beat.')
         graphics=marks(points,seconds,beats,i,choice)
-        cuts=windows(points,seconds,beats,media,used,elapsed,r.get('allowDiscovery'),searches,turn.get('voiceOnly'),trims)
+        if p.get('narrationOnly'):
+            cuts=narration_windows(turn,s,choice,points,beats,media,used,elapsed,
+                                   r.get('allowDiscovery'),searches,trims,p.get('motion',True))
+        else:
+            cuts=windows(points,seconds,beats,media,used,elapsed,r.get('allowDiscovery'),searches,turn.get('voiceOnly'),trims)
         # Leave faces unobstructed during the opening comparison. An explicit
         # Creative direction may still choose an opening graphic.
         if (i==0 and cuts and cuts[0]['assetId'] and cuts[0]['at']<=1.1 and 'graphic' not in choice):
             later=[g for g in graphics if g['at']>=cuts[0]['at']]
             if later:graphics=later
         if not turn.get('voiceOnly'):keep_marks_on_presenter(graphics,cuts)
-        turn['graphics']=[dict(g,at=g['at']*speed,end=min(turn['duration'],g['end']*speed)) for g in graphics]
+        if p.get('narrationOnly') and len(points)>1 and turn.get('captionBreaks') and '?' in turn['text'].split()[-1]:
+            graphics=[dict(kind='question',at=max(0,points[-2]-.08),end=seconds,focus=len(points))]
+        turn['graphics']=[dict(g,at=g['at']*speed,end=min(turn['duration'],g['end']*speed)) for g in graphics
+                          if not any(g['at']*speed<x['end'] and g['end']*speed>x['at'] for x in turn.get('scenes',[]))]
         for cut in cuts:
             start=round(cut['at']*speed,5)
             end=min(turn['duration'],round((cut['at']+cut['duration'])*speed,5))
             shots.append(dict(cut,i=i,at=start,duration=end-start))
-        choices.append(dict(turn=i+1,graphic=graphics[0]['kind'],focus=graphics[0]['focus'],
-                            assetId=cuts[0]['assetId'] if cuts else None,reason=str(choice.get('reason') or s['explanation'])[:240]))
+        note=dict(turn=i+1,graphic=graphics[0]['kind'],focus=graphics[0]['focus'],
+                  assetId=cuts[0]['assetId'] if cuts else None,reason=str(choice.get('reason') or s['explanation'])[:240])
+        if p.get('narrationOnly'):
+            note['scenes']=turn['scenes']
+            labels=[media[c['assetId']]['title'] for c in cuts if c.get('assetId')]
+            labels.extend(scene['title'] for scene in turn['scenes'])
+            if labels:note['reason']=' · '.join(dict.fromkeys(labels))[:240]
+        choices.append(note)
         elapsed+=seconds
     p['storyboard']=dict(script=research['script'],concept=str(plan.get('concept') or r['brief']['brief'])[:550],
                          choices=choices,flags=research['flags'])

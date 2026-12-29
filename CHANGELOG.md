@@ -1,5 +1,11 @@
 # Parentology Studio changes
 
+## 1.3.0
+
+- Match narration to the subject in the opening line and cut closer on a short spoken reaction. The footage continues from the same frame.
+- Give Creative the recorded word timings. The editor can draw a choice between two foods and carry those foods into a rinsing scene at the next action.
+- Identify these illustrations in the timeline and CSV. Manual footage or photos can cover part of a scene without removing the rest.
+
 ## 1.2.0
 
 - Choose **Voice only** or **Avatars** on the Create screen. Preserve the script when switching and the format when making a new cut.

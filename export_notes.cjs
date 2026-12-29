@@ -11,6 +11,7 @@ function field(v) {
 }
 module.exports = async function notes(p,path,start,stop){
   const {captionGroups}=await import('./src/signature/plan.mjs')
+  const {pictureSegments,sceneLabel}=await import('./src/signature/picture.mjs')
   const captions=[], shots=[['Start','End','Presenter','Picture','Stock ID','Source in (s)','Playback rate']]
   let offset=0
   for (const t of p.turns) {
@@ -23,21 +24,14 @@ module.exports = async function notes(p,path,start,stop){
       captions.push([captions.length+1,stamp(a-start)+' --> '+stamp(b-start),
         ...group.rows.map(line=>line.map(v=>v.word).join(' '))].join('\n')+'\n')
     }
-    function shot(first,last,c) {
+    for(const {first,last,cut:c,scene} of pictureSegments(t,p.narrationOnly)){
       const a=Math.max(start,offset+first),b=Math.min(stop,offset+last)
-      if(b<=a)return
+      if(b<=a)continue
       const rate=c?(c.rate||1):t.speed
       const trim=(c?c.inPoint||0:first*t.speed/30)+(a-offset-first)*rate/30
-      shots.push([stamp(a-start),stamp(b-start),t.speaker,c?.title||c?.text||(p.narrationOnly?'Motion graphics':t.speaker),c?.stockId||'',trim.toFixed(3),rate])
+      const picture=scene?'Illustration · '+sceneLabel(scene):c?.title||c?.text||(p.narrationOnly?'Motion graphics':t.speaker)
+      shots.push([stamp(a-start),stamp(b-start),t.speaker,picture,c?.stockId||'',trim.toFixed(3),rate])
     }
-    let current=0
-    for(const cut of [...t.cuts].sort((a,b)=>a.at-b.at)){
-      const first=frame(cut.at),last=frame(cut.at+cut.duration)
-      shot(current,first)
-      shot(first,last,cut)
-      current=last
-    }
-    shot(current,frames)
     offset+=frames
   }
   fs.writeFileSync(path+'.srt',captions.join('\n'))

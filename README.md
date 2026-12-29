@@ -2,7 +2,7 @@
 
 Turn a two-person script into a vertical video. Paste the conversation, check who says each line and choose how much help you want with research and editing. Preview the cut, leave a note on a specific moment and export a captioned MP4.
 
-**v1.2.0** · Python + React · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Changes](CHANGELOG.md)
+**v1.3.0** · Python + React · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Changes](CHANGELOG.md)
 
 ## From script to reel
 
@@ -64,7 +64,11 @@ Paste the script, select a format in **Create** and click **Create reel**.
 - **Avatars** shows the hosts on camera. Choose a matching pair from Daylight, Midnight, School mornings, After bedtime, Ask Parentology, Weekend parenting or Podcast studio. The app verifies both private portraits before offering a pair.
 - **Voice only** makes a narrated vertical video. The app uses matching saved HeyGen speech first, including audio extracted from a verified presenter take. For a new line, review the wording and approve a speech recording. The request sends text and voice settings to HeyGen. It skips portrait uploads and avatar generation.
 
-Voice only appears when the private host voices are configured. For a new recording the host also needs its HeyGen subscription sign-in and account check. The editor matches footage and stills to the narration, then fills the remaining time with animated illustrations drawn locally. Preview and export share the same illustrations. They can cover an entire episode when no footage fits. The CSV shot list labels these intervals **Motion graphics**.
+Voice only appears when the private host voices are configured. For a new recording the host also needs its HeyGen subscription sign-in and account check. The editor matches footage and stills to the narration, then fills the remaining time with animated illustrations drawn locally. Preview and export share the same illustrations. They can cover an entire episode when no footage fits. The timeline and CSV name illustrated actions. General illustrations appear as **Motion graphics**.
+
+The Creative agent uses the script and word timings to plan each shot. A short exclamation can trigger a closer crop of the same vertical clip. If the audio has no timestamps, the editor estimates them from the script. A matching verified clip can establish a subject even when it does not show the exact reaction. Check the action and crop before publishing.
+
+For example, try “Apple or banana? Then rinse them together.” The editor can illustrate both foods and switch to the tap on the next phrase. This works with common English, Hindi and Hinglish terms for carrots, peas, tomatoes, cucumbers, apples, oranges, broccoli, bananas and potatoes. Other subjects still use available footage or the general illustration set. Drop a photo or cutaway over any illustrated section to replace it for that interval. These drawings require no image or video generation service.
 
 | Stage | What happens | What you can review |
 | --- | --- | --- |

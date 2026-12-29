@@ -37,8 +37,13 @@ SCENES = [
         'child reading a book', 'reading homework book studying story'),
     ('spark', 'cook cooking meal kitchen dinner breakfast lunch prepare रसोई',
         'family preparing a meal in kitchen', 'cooking kitchen dinner preparation'),
-    ('check', 'eat food khaana khana eating snack vegetables fruits खाना सब्जी',
+    ('check', 'eat food khaana khana eating snack खाना',
         'child eating food', 'eating snack food vegetables'),
+    ('spark', 'vegetable vegetables sabzi sabji sabziyan sabziyaan subzi subji सब्जी सब्ज़ी सब्जियाँ सब्ज़ियाँ',
+        'child choosing fresh vegetables', 'vegetable vegetables carrots peas'),
+    ('spark', 'fruit fruits phal फल', 'child choosing fresh fruit', 'fruit fruits apple orange banana'),
+    ('spark', 'fridge refrigerator frij फ्रिज फ़्रिज रेफ्रिजरेटर',
+        'opening the refrigerator', 'fridge refrigerator'),
     ('check', 'clothes kapde dressing dress brushing comb hair बाल कपड़े',
         'child getting ready for school', 'grooming brushing comb dressing'),
     ('check', 'clean sweep cleaning tidy mess chores wiping saaf साफ',
@@ -52,9 +57,22 @@ SCENES = [
     ('people', 'single parents parent family gender roles parivaar परिवार माता', '', ''),
 ]
 def clean(word):
-    return re.sub(r'[^\w\u0900-\u097f]', '', word.casefold())
+    return re.sub(r'[^\w\u0900-\u097f]', '', word.casefold().strip('।॥'))
 
+FOODS = {
+    'carrot':'carrot carrots gajar gaajar गाजर',
+    'peas':'pea peas matar mattar मटर',
+    'tomato':'tomato tomatoes tamatar tamaatar टमाटर',
+    'cucumber':'cucumber cucumbers kheera khira खीरा',
+    'apple':'apple apples seb सेब',
+    'orange':'orange oranges santra संतरा',
+    'broccoli':'broccoli brokoli ब्रोकली',
+    'banana':'banana bananas kela केला',
+    'potato':'potato potatoes aloo alu आलू',
+}
+PRODUCE = {word:kind for kind,words in FOODS.items() for word in words.split()}
 INDEX = {word: (kind, query, targets.split()) for kind, keys, query, targets in SCENES for word in keys.split()}
+INDEX.update({word:('spark', 'fresh '+kind, FOODS[kind].split()) for word,kind in PRODUCE.items()})
 IGNORE = set('child baby children kid kids boy girl young son daughter family parent parents baby mom dad home together video little his her their with that from them about your here there what they have after before help bitana'.split())
 NEGATED = set('nahi nahin nhi never doesn’t doesnt don’t dont cannot not no नहीं'.split())
 
@@ -100,6 +118,10 @@ def find_beats(text, hints, assets):
             kind, query, targets = 'broken', 'rejected child', ['sad','tears','rejection']
         elif word in INDEX:
             kind, query, targets = INDEX[word]
+            if word in ('saath','sath','together','साथ') and set(words[max(i-5,0):i+6]).intersection(
+                    ('wash','washing','rinse','rinsing','dho','dhona','धो','धोना')):
+                # "Together" describes the action here. It is not a cue to cut to playtime.
+                continue
             if word in ('saath','sath','together','साथ') and NEGATED.intersection(words[i+1:i+5]):
                 # A child questioning an absence shouldn't be shown playing happily.
                 kind, query, targets = 'broken', 'child feeling lonely', ['anxious','lonely','worried']

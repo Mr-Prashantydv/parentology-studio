@@ -1,7 +1,8 @@
 import React,{useState,useRef} from 'react'
-import {X,Plus,ChevronDown,Check,Play,Pause,SkipBack,SkipForward,Minus,AudioLines,Film,Clock,Trash2,Download} from 'lucide-react'
+import {X,Plus,ChevronDown,Check,Play,Pause,SkipBack,SkipForward,Minus,AudioLines,Film,Clock,Trash2,Download,Carrot,Droplets} from 'lucide-react'
 import {portraitFile} from './studioPortrait'
 import {layout,length,fps,phrases,playbackCuts} from './Reel'
+import {pictureSegments,sceneLabel} from './signature/picture.mjs'
 export const id=()=>crypto.randomUUID().replaceAll('-','').slice(0,16)
 export const src='/media/'
 export const time=f=>[Math.floor(f/1800),Math.floor(f/30)%60].map(v=>String(v).padStart(2,'0')).join(':')
@@ -38,6 +39,19 @@ export function Script({p,current,frame,seek,edit,add}){
  return <button className={'passage '+(active?'active':'')} key={i} onClick={()=>seek(t.from+Math.floor(g.start*fps/t.speed))}>{g.text}</button>})}
  </section>})}</div></>
 }
+function PictureTrack({t,narrationOnly}){
+ const turn=narrationOnly?t:{...t,cuts:playbackCuts(t)}
+ return pictureSegments(turn,narrationOnly).map(({first,last,scene,cut})=>{
+  const style={left:100*first/t.frames+'%',width:100*(last-first)/t.frames+'%'}
+  if(cut)return <div key={cut.id} className="mini" style={{...style,backgroundImage:cut.thumb?'url('+src+cut.thumb+')':''}}/>
+  if(!scene)return null
+  const wash=scene.kind==='wash_vegetables',label=sceneLabel(scene)
+  return <div key={'scene-'+first} className={'illustration'+(wash?' wash':'')} style={style}
+    role="img" title={t.speaker+' · '+label} aria-label={'Illustration · '+label}>
+   {wash?<Droplets/>:<Carrot/>}<b>{label}</b>
+  </div>
+ })
+}
 export function Timeline({p,frame,seek,play,playing,back,next}){
  const [zoom,Z]=useState(1),ref=useRef()
  const total=length(p),turns=layout(p),pct=n=>100*n/total+'%',pos=e=>{const r=ref.current.getBoundingClientRect();seek(Math.floor((e.clientX-r.left)/r.width*total))}
@@ -47,7 +61,7 @@ export function Timeline({p,frame,seek,play,playing,back,next}){
  <div className="tracks"><div className="trackIcons"><Film/><AudioLines/></div><div className="tScroll"><div ref={ref} className="track" style={{width:100*zoom+'%'}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);pos(e)}} onPointerMove={e=>{if(e.buttons===1)pos(e)}}>
  <div className="ruler">{Array.from({length:Math.ceil((total*.966)/(step*30))},(_,i)=><small key={i} style={{left:pct(i*step*30)}}>{time(i*step*30)}</small>)}</div>
  {turns.map(t=><React.Fragment key={t.id}><div className="strip" style={{left:pct(t.from),width:pct(t.frames),backgroundImage:p.narrationOnly?'linear-gradient(120deg,#146e72,#17344c)':'url('+src+(t.thumb||portraitFile(p.studioLook,t.speaker))+')'}}><span>{t.speaker}</span>
- {(p.narrationOnly?t.cuts:playbackCuts(t)).map(c=><div key={c.id} className="mini" style={{left:100*c.at/t.duration+'%',width:100*c.duration/t.duration+'%',backgroundImage:c.thumb?'url('+src+c.thumb+')':''}}/>)}</div>
+ <PictureTrack t={t} narrationOnly={p.narrationOnly}/></div>
  <div className={'wave '+(t.index%2?'blue':'')} style={{left:pct(t.from),width:pct(t.frames)}}>{t.wave?<svg width="100%" height="100%" preserveAspectRatio="none" viewBox={'0 0 '+t.wave.length+' 100'}><path d={t.wave.map((v,i)=>'M'+i+' '+(50-v/2)+'v'+v).join(' ')} stroke="currentColor" strokeWidth=".72"/></svg>:<small>Awaiting voice</small>}</div></React.Fragment>)}
  <div className="cursor" style={{left:pct(frame)}}/></div></div></div></div>
 }

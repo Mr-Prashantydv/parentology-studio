@@ -1,5 +1,7 @@
 // One scene painter for browser playback, still-image underlays and native export.
 // All positions use the 1080 × 1920 canvas and the source speech clock.
+import {paintKitchen} from './kitchen.mjs'
+
 const tau=2*Math.PI
 const ink='#142f3c', paper='#ffefce', coral='#f56042', sun='#ffc652'
 const clamp=x=>Math.max(0,Math.min(1,x))
@@ -32,6 +34,13 @@ function subject(t,phrase,s){
 }
 
 export function paintNarration(ctx,t,s,motion=true){
+  if(Array.isArray(t.scenes)){
+    // Quantize cue boundaries exactly like the player, native cuts and shot list.
+    const frame=seconds=>Math.round(seconds*30/(t.speed||1))
+    const now=frame(s)
+    const scene=t.scenes.find(c=>Number.isFinite(c?.at)&&Number.isFinite(c.end)&&frame(c.at)<=now&&now<frame(c.end))
+    if(scene&&paintKitchen(ctx,scene,s,motion))return
+  }
   ctx.save()
   const [phrase,start]=spokenPhrase(t,s)
   const time=motion?s:0,scene=subject(t,phrase,s)

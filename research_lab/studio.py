@@ -402,7 +402,7 @@ def research(r,library,use_model):
         hooks=hooks(brief['turns'],answer.get('hooks') if use_model else None),
         sourceMode='web requested' if use_model else 'saved references',visualMode='CLIP and titles' if scores else 'titles',
         checked=len(available),similarities=scores,
-        media=[{k:a[k] for k in ('id','title','portrait','duration','age','inPoint')} for a in available])
+        media=[{k:a[k] for k in ('id','title','portrait','video','duration','age','inPoint')} for a in available])
 
 if __name__=='__main__' and sys.argv[1:]==['--vision']:
     print(json.dumps(vision_job(json.load(sys.stdin))))

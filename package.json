@@ -1,6 +1,6 @@
 {
   "name": "parentologystudio",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Single-owner script-to-reel editor with approval-based planning and local export",
   "scripts": {
     "test": "python -m unittest discover -p \"test_*.py\"",

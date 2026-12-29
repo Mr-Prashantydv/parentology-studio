@@ -64,7 +64,7 @@ export function playbackCuts(t){
   return {...c,duration:span,fit:c.duration/span}
  })
 }
-function Cut({cut,url,speed,framing,trim,signature,motion}){
+function Cut({cut,url,speed,framing,trim,signature,motion,narration}){
  const f=useCurrentFrame(),zoom=framing+0.056*f*speed/(fps*cut.duration)
  if(cut.kind==='text')return <div style={{background:'#fff9ed',padding:'34px 48px',lineHeight:1.25,fontSize:61,fontWeight:800,color:'#211e1a',margin:'170px 65px 0',borderLeft:'16px solid #fa623f',borderRadius:25,transform:'translateY('+interpolate(f,[0,7],[26,0],{extrapolateRight:'clamp'})+'px)',overflowWrap:'anywhere'}}>{cut.text}</div>
  if(signature){
@@ -73,7 +73,14 @@ function Cut({cut,url,speed,framing,trim,signature,motion}){
    const style={...crop(cut,(cut.zoom||1)+push),filter:'contrast(1.045) saturate(1.035)'}
    if(cut.kind==='image')return <Img style={style} src={url+cut.file}/>
    const start=Math.max(0,Math.round((cut.inPoint||0)*fps))
-   return <OffthreadVideo muted pauseWhenBuffering trimBefore={start} src={url+cut.file} style={style} playbackRate={(cut.rate||1)*(cut.fit||1)}/>
+   // While the preview seeks to the trim, keep the same subject on screen.
+   // A transparent video layer would briefly expose the unrelated gap art.
+   return <>
+     {narration&&<AbsoluteFill aria-hidden="true" style={{backgroundColor:'#162e32'}}>
+       {cut.thumb&&<img src={url+cut.thumb} alt="" style={style}/>}
+     </AbsoluteFill>}
+     <OffthreadVideo muted pauseWhenBuffering trimBefore={start} src={url+cut.file} style={style} playbackRate={(cut.rate||1)*(cut.fit||1)}/>
+   </>
  }
  return cut.kind==='image'? <Img style={{...cover,transform:'scale('+zoom+')'}} src={url+cut.file}/>:
  <OffthreadVideo src={url+cut.file} muted trimBefore={trim} pauseWhenBuffering style={{...cover,transform:cut.planned?'scale('+zoom+')':'none'}} playbackRate={speed*(cut.fit||1)}/>
@@ -104,7 +111,7 @@ function Speaker({t,url,p,frames}){
  {p.narrationOnly?<><NarrationArt t={t} s={s} motion={p.motion}/>{t.file&&<Audio src={url+t.file} playbackRate={t.speed}/>}</>:t.file?<OffthreadVideo pauseWhenBuffering src={url+t.file} playbackRate={t.speed} style={style}/>:<><Img src={url+portraitFile(p.studioLook,t.speaker)} style={style}/><div style={{position:'absolute',top:70,left:66,padding:'18px 32px',borderRadius:65,color:'white',fontSize:39,background:'#171717ca'}}>Storyboard · {t.speaker}</div></>}
  {t.voiceOnly&&!p.narrationOnly&&<Matte t={t} s={s}/>}
  {(p.narrationOnly?t.cuts:playbackCuts(t)).map(c=><Sequence key={c.id} from={Math.round(c.at*fps/t.speed)} durationInFrames={Math.max(1,Math.round((c.at+c.duration)*fps/t.speed)-Math.round(c.at*fps/t.speed))} premountFor={signature?10:0}>
- <Cut cut={c} url={url} speed={t.speed} trim={closingTrim(t,p,c)} framing={t.voiceOnly&&!p.narrationOnly&&c.planned?t.zoom||1:1} signature={signature} motion={p.motion}/>
+ <Cut cut={c} url={url} speed={t.speed} trim={closingTrim(t,p,c)} framing={t.voiceOnly&&!p.narrationOnly&&c.planned?t.zoom||1:1} signature={signature} motion={p.motion} narration={p.narrationOnly}/>
  </Sequence>)}
  {signature&&<Overlay t={t} p={p} s={s} words={tokens} frames={frames}/>}
  {!signature&&t.graphics&&<Captions f={f} t={t} p={p} s={s} line={line} active={active}/>}

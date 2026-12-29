@@ -86,6 +86,19 @@ def validate(p):
                 (re.fullmatch(r'voice-[a-f0-9]{24}\.m4a',t['file']) and (MEDIA/t['file']).is_file())),
                 'Voice-only episodes require a narration track for every line.')
         check(t['speaker'] in ('Vimal','Navnidhi') and .5<=t['speed']<=2 and .1<=t['duration']<=1800,'Check speaker and timing.')
+        if 'scenes' in t:
+            scenes=t['scenes']
+            check(narration and isinstance(scenes,list) and len(scenes)<=len(t['text'].split()),'Invalid illustrations.')
+            end=0
+            for scene in scenes:
+                check(isinstance(scene,dict) and scene.get('kind') in ('vegetable_choice','wash_vegetables')
+                      and all(type(scene.get(k)) in (float,int) for k in ('at','end'))
+                      and end<=scene['at']<scene['end']<=t['duration']
+                      and isinstance(scene.get('items'),list) and 1<=len(scene['items'])<=2
+                      and all(isinstance(x,str) and re.fullmatch('[a-z]{1,20}',x) for x in scene['items'])
+                      and isinstance(scene.get('title',''),str) and len(scene.get('title',''))<=120,
+                      'Check illustration timing and subjects.')
+                end=scene['end']
         for item in (t['cuts'] if narration else [t,*t['cuts']]):
             name=item.get('file')
             if name:check(re.fullmatch(r'[\w-]+\.(mp4|webm|jpg|png|webp|jpeg)',name) and (MEDIA/name).is_file(),'Missing local clip.')

@@ -303,7 +303,7 @@ class Production:
                     for t in p['turns']:
                         t['cuts']=[]
                         t.pop('graphics',None)
-                        for k in ('heroes','camera','captionBreaks','emphasis'):t.pop(k,None)
+                        for k in ('heroes','camera','captionBreaks','emphasis','scenes'):t.pop(k,None)
                     for k in ('sound','palette','font','captionY','storyboard','approved','research','comparison'):p.pop(k,None)
                     if guided:
                         p['editStyle']='signature'
@@ -578,9 +578,11 @@ class Production:
                 t['cuts'].sort(key=lambda c:c['at'])
             if not r.get('renderOnly') and not r.get('note'):
                 count=director.validate_cut(r)
-                r['counts']=dict(turns=len(p['turns']),shots=count,graphics=sum(len(t['graphics']) for t in p['turns']),
+                r['counts']=dict(turns=len(p['turns']),shots=count,graphics=sum(len(t['graphics'])+len(t.get('scenes',[])) for t in p['turns']),
                                  sources=len(p['research']['sources']))
                 if p.get('editStyle')=='signature':
+                    if p.get('narrationOnly'):
+                        r['counts']['illustrations']=sum(len(t.get('scenes',[])) for t in p['turns'])
                     r['counts']['magnific']=sum(c.get('source')=='Magnific' for t in p['turns'] for c in t['cuts'])
                 if count:r['warnings'].append('Confirm footage rights before publishing.')
                 if not r['route'] or r['route'][-1]['stage']!='editor':
