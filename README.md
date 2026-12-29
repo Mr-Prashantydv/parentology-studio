@@ -2,7 +2,7 @@
 
 Turn a two-person script into a vertical video. Paste the conversation, check who says each line and choose how much help you want with research and editing. Preview the cut, leave a note on a specific moment and export a captioned MP4.
 
-**v1.3.0** · Python + React · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Changes](CHANGELOG.md)
+**v1.3.1** · Python + React · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
 
 ## From script to reel
 
@@ -99,14 +99,19 @@ Open **Settings**. **Check connections** reads sign-in status without sending yo
 - Enter reach, watch time, skip rate, saves and shares at 24 hours, 72 hours or seven days. The studio uses manually entered results. It does not publish posts or pull social analytics.
 - Back up the private `data` folder, including projects, media, exports and receipts. Check provider history before retrying an interrupted paid job.
 
+## Protect the studio
+
+The desktop app trusts programs on your computer. Keep it on loopback. Use the hosted owner sign-in for remote access. Open **Settings → Check browser sessions** to see how many other sessions are active. You can end them without stopping an export. Read the [security guide](SECURITY.md) for backup, account recovery, release checks and private reporting.
+
 ## Run the checks
 
 Run these from the repository root after the build. The browser check uses temporary test media and blocks provider calls.
 
 ```powershell
 .\runtime\Scripts\python.exe -m unittest discover -p "test_*.py"
-node.exe --test src/signature/plan.test.mjs
+node.exe --test (Get-ChildItem src/signature -Filter '*.test.mjs').FullName
 .\runtime\Scripts\python.exe check_composer.py
+.\runtime\Scripts\python.exe -I check_release.py
 ```
 
 The historical agent experiments under the lab folders use separate fixtures. Their original private inputs are excluded. Tests that require those recordings and receipts are skipped on a clean checkout.

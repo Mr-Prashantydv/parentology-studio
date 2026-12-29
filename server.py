@@ -22,7 +22,9 @@ def add_asset(item):
 def protect():
     if request.host!='127.0.0.1:'+str(PORT):abort(403)
     if request.method=='POST' and (request.headers.get('Origin')!=ORIGIN or request.headers.get('X-Studio')!='1'):abort(403)
-    if request.path.startswith('/api') and request.headers.get('Sec-Fetch-Site')=='cross-site':abort(403)
+    if request.path.startswith(('/api/', '/media/', '/exports/')):
+        if request.headers.get('Sec-Fetch-Site') not in (None,'none','same-origin'):abort(403)
+        if request.headers.get('Origin') not in (None,ORIGIN):abort(403)
 def response(r):
     r.headers['X-Parentology-Composer']='1'
     r.headers['X-Parentology-Workflow']='1'
@@ -31,7 +33,9 @@ def response(r):
     r.headers['X-Frame-Options']='DENY'
     r.headers['X-Content-Type-Options']='nosniff'
     r.headers['Referrer-Policy']='no-referrer'
-    if request.path.startswith('/api'):r.headers['Cache-Control']='no-store'
+    if request.path.startswith(('/api/', '/media/', '/exports/')):
+        r.headers['Cache-Control']='private, no-store'
+        r.headers['Cross-Origin-Resource-Policy']='same-origin'
     return r
 @studio.get('/')
 def index():return send_from_directory(ROOT/'dist','index.html')
@@ -48,9 +52,7 @@ def media(name):
              f'<text x="270" y="411" fill="#244c40" font-size="96">{speaker[0]}</text>'
              f'<text x="270" y="539" fill="#fff1d0" font-size="38">{speaker}</text></g></svg>')
         return current_app.response_class(svg, mimetype='image/svg+xml')
-    res=send_from_directory(MEDIA,name)
-    res.headers['Access-Control-Allow-Origin']='*'
-    return res
+    return send_from_directory(MEDIA,name)
 @studio.get('/exports/<name>')
 def export(name):
     if not re.fullmatch(r'[a-f0-9]{16}\.(?:mp4|srt|csv)',name):abort(404)

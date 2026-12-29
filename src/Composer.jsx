@@ -94,6 +94,41 @@ function Connections({api}){
    </div>
  </div>
 }
+function BrowserSessions({api}){
+ const [others,count]=useState(null),[message,report]=useState(''),[busy,pending]=useState(false)
+ async function check(){
+   pending(true)
+   try{
+     const result=await api('sessions')
+     count(result.others)
+     report(result.others===0?'Only this browser is signed in.':
+       (result.others===1?'1 other session is active.':result.others+' other sessions are active.')+
+       ' Signing them out keeps this browser connected. Running jobs will continue.')
+   }catch{report('Couldn’t check sessions. Try again.')}
+   finally{pending(false)}
+ }
+ async function revoke(){
+   pending(true)
+   try{
+     const {revoked}=await api('sessions/revoke-others',{confirmed:true})
+     report(!revoked?'No other sessions were active.':
+       (revoked===1?'Signed out 1 other session.':'Signed out '+revoked+' other sessions.'))
+   }catch{report('Couldn’t confirm sign-out. Check the sessions again.')}
+   finally{count(null);pending(false)}
+ }
+ return <div className="connections">
+   {!(others>0)&&<button className="plainAction" type="button" disabled={busy} onClick={check}>
+     {busy?'Checking sessions…':'Check browser sessions'} <I name="arrow"/>
+   </button>}
+   <div role="status">{message&&<p>{message}</p>}</div>
+   {others>0&&<>
+     <button type="button" className="plainAction" onClick={revoke} disabled={busy}>
+       {busy?'Signing out…':'Sign out other sessions'}
+     </button>
+     <button type="button" className="plainAction" onClick={()=>{count(null);report('')}} disabled={busy}>Cancel</button>
+   </>}
+ </div>
+}
 function ShowDialog({title,close,wide,children}){
   const ref=useRef(null)
   useEffect(()=>{
@@ -265,6 +300,7 @@ export default function Composer({state,api}){
     {best&&<label className="checkRow"><input type="checkbox" checked={useMetrics} onChange={e=>metrics(e.target.checked)}/>Use timing and captions from the highest retention edit</label>}
     <p>Each model request, new HeyGen take and stock order needs approval. Your subscription may charge for extra usage.</p>
     <Connections api={api}/>
+    {state.hosted&&<BrowserSessions api={api}/>}
     <button className="mainCTA" onClick={close}>Done</button>
    </div>
  }

@@ -1,5 +1,12 @@
 # Parentology Studio changes
 
+## 1.3.1
+
+- The owner can check and sign out other browser sessions from Settings. Current work and provider connections stay in place.
+- The desktop app applies same-origin browser controls and private cache headers to recordings and downloads. The temporary renderer keeps its separate per-job media access.
+- Hosted startup now checks signed-out access to voice recordings, exports, captions, shot lists and the session count.
+- Added a security guide, private file exclusions and a GitHub check for tracked release paths. The npm package is marked private to prevent accidental publication.
+
 ## 1.3.0
 
 - Match narration to the subject in the opening line and cut closer on a short spoken reaction. The footage continues from the same frame.

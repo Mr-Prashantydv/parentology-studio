@@ -144,6 +144,43 @@ class Hosted(TestCase):
             self.assertNotIn('Access-Control-Allow-Origin',response.headers)
         self.assertEqual(self.get('/data/owner.sqlite3').status_code,404)
 
+    def test_revoke_only_other_sessions(self):
+        self.assertEqual(self.get('/api/sessions').status_code,401)
+        self.login()
+        csrf=self.get('/api/state').json['csrf']
+        self.assertEqual(self.get('/api/sessions').json,dict(others=0))
+        with patch('owner_auth.time.time',return_value=time.time()-IDLE-5):
+            expired,_=self.owner.login('owner',self.password)
+        other,_=self.owner.login('owner',self.password)
+        self.assertEqual(self.get('/api/sessions').json,dict(others=1))
+        self.assertIsNone(self.owner.session(expired))
+        path='/api/sessions/revoke-others'
+        self.assertEqual(self.post(path,'wrong',dict(confirmed=True)).status_code,403)
+        self.assertEqual(self.post(path,csrf).status_code,400)
+        self.assertEqual(self.post(path,csrf,dict(confirmed=1)).status_code,400)
+        self.assertIsNotNone(self.owner.session(other))
+        self.assertEqual(self.post(path,csrf,dict(confirmed=True)).json,dict(revoked=1))
+        self.assertIsNone(self.owner.session(other))
+        self.assertEqual(self.get('/api/state').json['csrf'],csrf)
+        self.assertEqual(self.post(path,csrf,dict(confirmed=True)).json,dict(revoked=0))
+        self.assertIsNone(self.owner.other_sessions(other,revoke=True))
+        self.assertEqual(self.get('/api/sessions').json,dict(others=0))
+
+    def test_private_recordings_and_exports(self):
+        paths=['/media/voice-'+'a'*24+'.m4a']+['/exports/'+'b'*16+ext for ext in ('.mp4','.srt','.csv')]
+        for route in paths:
+            folder=server.MEDIA if route.startswith('/media/') else server.EXPORTS
+            (folder/route.split('/')[-1]).write_bytes(b'private')
+            self.assertEqual(self.get(route).status_code,401)
+        self.login()
+        for route in paths:
+            with self.get(route,headers={'Range':'bytes=0-2'}) as result:
+                self.assertEqual(result.status_code,206)
+                self.assertEqual(result.data,b'pri')
+                self.assertIn('no-store',result.headers['Cache-Control'])
+                self.assertEqual(result.headers['Cross-Origin-Resource-Policy'],'same-origin')
+                self.assertNotIn('Access-Control-Allow-Origin',result.headers)
+
     def test_throttle_survives_restart(self):
         for _ in range(LIMIT):
             self.assertEqual(self.login('wrong').status_code,401)

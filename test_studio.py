@@ -18,6 +18,17 @@ class Studio(unittest.TestCase):
     def test_private_files(self):
         for key in ['data/hosts.json','media/assembly-ready-edl.json','media/../account.txt','assets/../server.py']:
             self.assertEqual(self.client.get('/'+key,base_url=server.ORIGIN).status_code,404)
+    def test_desktop_media_belongs_to_this_window_origin(self):
+        with TemporaryDirectory() as tmp,patch.object(server,'MEDIA',Path(tmp)),patch.object(server,'EXPORTS',Path(tmp)):
+            for name in ('media/clip.mp4','exports/0123456789abcdef.srt','media/voice-'+'b'*24+'.m4a'):
+                (Path(tmp)/name.split('/')[-1]).write_bytes(b'local media')
+                for headers in ({'Origin':'https://other.test'},{'Sec-Fetch-Site':'same-site'},{'Sec-Fetch-Site':'cross-site'}):
+                    self.assertEqual(self.client.get('/'+name,base_url=server.ORIGIN,headers=headers).status_code,403)
+                with self.client.get('/'+name,base_url=server.ORIGIN,headers={'Sec-Fetch-Site':'same-origin'}) as res:
+                    self.assertEqual(res.data,b'local media')
+                    self.assertIn('no-store',res.headers['Cache-Control'])
+                    self.assertNotIn('Access-Control-Allow-Origin',res.headers)
+                    self.assertEqual(res.headers['Cross-Origin-Resource-Policy'],'same-origin')
     def test_auth_modes(self):
         self.assertFalse(any(k in models.clean() for k in ('ANTHROPIC_API_KEY','OPENAI_API_KEY','CODEX_API_KEY')))
         with patch.object(models,'status',return_value='Sign in with your plan'),patch.object(models,'request') as api:

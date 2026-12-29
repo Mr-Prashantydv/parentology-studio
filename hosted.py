@@ -34,7 +34,8 @@ def application(owner, site):
     for file in ['dist/index.html','templates/signin.html','src/render.jsx','render.cjs',
                  'src/signature/fonts/anton.woff2','src/signature/fonts/fraunces.woff2',
                  'src/signature/fonts/dm-sans.woff2','render_signature.mjs','export_notes.cjs',
-                 'src/signature/draw.mjs','studioLooks.json','studio_looks.py','script_brief.py']:
+                 'src/signature/draw.mjs','src/signature/narration.mjs','src/signature/kitchen.mjs',
+                 'src/signature/picture.mjs','studioLooks.json','studio_looks.py','script_brief.py']:
         if not (ROOT / file).is_file():
             raise RuntimeError('Missing service dependency '+file)
     import re
@@ -64,7 +65,10 @@ def main():
     if args.operation=='check':
         client = app.test_client()
         url = origin(site)
-        for path, expected in [('/healthz',200),('/signin',200),('/',303),('/api/state',401),('/media/check.mp4',401)]:
+        checks = [('/healthz',200),('/signin',200),('/',303),('/api/state',401),('/api/sessions',401),
+                  ('/media/check.mp4',401),('/media/voice-'+'0'*24+'.m4a',401),
+                  ('/exports/'+'0'*16+'.mp4',401),('/exports/'+'0'*16+'.srt',401),('/exports/'+'0'*16+'.csv',401)]
+        for path, expected in checks:
             if client.get(path,base_url=url).status_code != expected:
                 raise RuntimeError('Access check failed for '+path)
         print('Owner and application checks passed. Public DNS and TLS have not been tested.')

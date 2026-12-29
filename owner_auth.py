@@ -110,6 +110,19 @@ class Owner:
         with self.db() as db:
             db.execute('DELETE FROM sessions WHERE key=?', (digest(token),))
 
+    def other_sessions(self, token, *, revoke=False):
+        """Count or end other live sessions. Never return session identifiers."""
+        key = digest(token)
+        with self.db() as db:
+            now = time.time()
+            db.execute('DELETE FROM sessions WHERE started<=? OR seen<=?', (now-LIFETIME, now-IDLE))
+            # A password rotation or concurrent sign-out may have just invalidated us.
+            if not db.execute('SELECT 1 FROM sessions WHERE key=?', (key,)).fetchone():
+                return None
+            if revoke:
+                return db.execute('DELETE FROM sessions WHERE key<>?', (key,)).rowcount
+            return db.execute('SELECT COUNT(*) FROM sessions WHERE key<>?', (key,)).fetchone()[0]
+
 
 def install(app, owner, site):
     tunnel = site == TUNNEL
@@ -198,3 +211,20 @@ def install(app, owner, site):
         result.delete_cookie(COOKIE, secure=True, httponly=True, samesite='Strict')
         result.headers['Clear-Site-Data'] = '"cache", "storage"'
         return result
+
+    @app.get('/api/sessions')
+    def sessions():
+        count = owner.other_sessions(request.cookies[COOKIE])
+        if count is None:
+            abort(401)
+        return jsonify(others=count)
+
+    @app.post('/api/sessions/revoke-others')
+    def revoke_others():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or body.get('confirmed') is not True:
+            return jsonify(error='Confirm signing out the other sessions.'), 400
+        count = owner.other_sessions(request.cookies[COOKIE], revoke=True)
+        if count is None:
+            abort(401)
+        return jsonify(revoked=count)
