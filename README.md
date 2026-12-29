@@ -2,7 +2,7 @@
 
 Turn a two-person script into a vertical video. Paste the conversation, check who says each line and choose how much help you want with research and editing. Preview the cut, leave a note on a specific moment and export a captioned MP4.
 
-**v1.3.1** · Python + React · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
+**v1.4.0** · Python + React · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
 
 ## From script to reel
 
@@ -91,6 +91,16 @@ Open **Settings**. **Check connections** reads sign-in status without sending yo
 | Live Director, Research and Creative | Separate approval for each agent. Research is the web step |
 
 **Spending controls.** Subscription requests use your plan allowance and may incur extra charges if enabled on your account. The studio has no OpenAI or Anthropic API-key mode. It never automatically switches to another model or generates a fallback image. If an agent fails, review the error, choose local planning or explicitly switch and approve a different session. HeyGen and Magnific have their own accounts and costs. Keep provider credentials out of the repository.
+
+**Choose a model.** Under **Settings**, choose a planning option with live research, then a provider and model. The browser remembers one choice per provider. **Provider default** follows the provider's default. You can also enter a custom ID. The editor uses the same picker under **Models**.
+
+The menu reads the local Codex or Claude Code model list on the machine running Parentology. **Refresh** rereads that list without starting a model session. When the list is unavailable, the menu labels its built-in choices as saved choices. Plan access can change. Choosing a model does not test access or authorize spending.
+
+### Manage saved videos
+
+Open **Projects → Manage videos** or **Settings → Manage videos** to see finished exports and their sizes. In the editor, **Export** lists just the current project's videos. Preview or download a copy before deleting.
+
+**Delete → Delete permanently** removes one exported MP4, its subtitles and shot list, and any insights for that export. The project, original recordings, library footage, other cuts and provider receipts stay in place. Active projects stay protected until the job finishes or is cancelled. The size shown covers the export files on the computer running Parentology. Copies you downloaded elsewhere are unaffected.
 
 ### Review and compare
 

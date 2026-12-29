@@ -1,5 +1,11 @@
 # Parentology Studio changes
 
+## 1.4.0
+
+- Choose a model for each subscription in Settings or the editor. The list uses local CLI catalogs and identifies saved choices when a catalog is missing. A backup model still needs approval.
+- Manage exports from Settings, Projects or the editor. Preview, download or permanently remove one cut and see the space freed. Active projects are protected.
+- Keep completed manual renders in the project even when the browser closes. Prevent stale saves and undo history from restoring links to deleted videos.
+
 ## 1.3.1
 
 - The owner can check and sign out other browser sessions from Settings. Current work and provider connections stay in place.

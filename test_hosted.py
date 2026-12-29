@@ -66,7 +66,8 @@ class Hosted(TestCase):
         self.assertIn(self.client.get('/',base_url='https://wrong.test').status_code,(400,403))
         self.assertEqual(self.get('/').location,'/signin')
         for path in ('/api/state','/assets/app.js','/exports/0123456789abcdef.mp4','/media/V1.thumb.jpg',
-                     '/api/providers','/api/jobs/t','/api/productions/abc','/register','/data/owner.sqlite3'):
+                     '/api/providers','/api/models/claude','/api/models/codex','/api/exports',
+                     '/api/jobs/t','/api/productions/abc','/register','/data/owner.sqlite3'):
             self.assertEqual(self.get(path).status_code,401)
         self.assertEqual(self.get('/healthz').json,dict(status='ok'))
 
@@ -165,6 +166,31 @@ class Hosted(TestCase):
         self.assertEqual(self.post(path,csrf,dict(confirmed=True)).json,dict(revoked=0))
         self.assertIsNone(self.owner.other_sessions(other,revoke=True))
         self.assertEqual(self.get('/api/sessions').json,dict(others=0))
+
+    def test_storage_requires_owner_and_explicit_confirmation(self):
+        server.production.RUNS.mkdir()
+        key='a'*16
+        url='/api/exports/'+key+'/delete'
+        body=dict(project='fixture',confirmed=True)
+        self.assertEqual(self.post(url,'',body).status_code,401)
+        self.login()
+        csrf=self.get('/api/state').json['csrf']
+        video=server.EXPORTS/(key+'.mp4')
+        video.write_bytes(b'video')
+        project=dict(id='fixture',title='Temporary',exports=[dict(id=key,url='/exports/'+video.name)],
+                     turns=[dict(text='Saved',speaker='Vimal',duration=1,speed=1,cuts=[])])
+        server.write(server.PROJECTS/'fixture.json',project)
+        with patch('model_catalog.Path.home',return_value=self.root):
+            self.assertEqual(self.get('/api/models/codex').json['source'],'fallback')
+            self.assertEqual(self.get('/api/models/not-a-plan').status_code,400)
+        self.assertEqual(self.get('/api/exports').json['bytes'],5)
+        self.assertEqual(self.post(url,'',body).status_code,403)
+        self.assertEqual(self.post(url,csrf,dict(project='fixture')).status_code,400)
+        self.assertTrue(video.is_file())
+        self.assertEqual(self.post(url,csrf,body).json,dict(deleted=key,freed=5))
+        self.assertFalse(video.exists())
+        self.assertEqual(self.post('/api/save',csrf,project).status_code,200)
+        self.assertEqual(server.read(server.PROJECTS/'fixture.json')['exports'],[])
 
     def test_private_recordings_and_exports(self):
         paths=['/media/voice-'+'a'*24+'.m4a']+['/exports/'+'b'*16+ext for ext in ('.mp4','.srt','.csv')]

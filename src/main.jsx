@@ -9,6 +9,8 @@ import MakeReel,{OutputReview} from './MakeReel'
 import Insights from './Insights'
 import './maker.css'
 import Composer from './Composer'
+import ModelPicker from './ModelPicker'
+import VideoStorage from './VideoStorage'
 import {lookNames} from './studioPortrait'
 const tools=[['Script',FileText],['Research',Search],['B-roll',Images],['Captions',Captions],['Insights',ChartNoAxesCombined]]
 let csrf=''
@@ -50,6 +52,7 @@ function Studio({state}){
  const [projects,P]=useState(state.projects),[lib,L]=useState(state.library)
  const [source,setSource]=useState(null),[run,setRun]=useState(state.productions?.find(r=>r.project===new URLSearchParams(location.search).get('episode'))||null)
  const [reviewOutputs,setReviewOutputs]=useState([])
+ const [exportRevision,newExport]=useState(0)
  useEffect(()=>{
   const key=localStorage.studioRun
   if(key&&!run)api('productions/'+key).then(v=>{if(v.status!=='cancelled'&&v.project===p.id)setRun(cur=>cur||v)}).catch(()=>{})
@@ -97,6 +100,27 @@ function Studio({state}){
   const req=queue.current.then(()=>api('save',next)).then(()=>{if(req===queue.current)S(savedText)}).catch(e=>{S('Save failed');E(e.message)})
   queue.current=req
  }
+ // Files are persisted by the server. Undo and redo apply only to the edit.
+ function changeExports(project,change){
+  const sync=doc=>doc.id===project?{...doc,exports:change(doc.exports||[])}:doc
+  set(sync);P(all=>all.map(sync))
+  undo.current=undo.current.map(sync)
+  redo.current=redo.current.map(sync)
+ }
+ function onExport(result){
+  changeExports(p.id,items=>[result,...items.filter(item=>item.id!==result.id)])
+  newExport(n=>n+1)
+ }
+ function onDeleted(item){
+  const pair=p.exports.find(x=>x.id===item.id)?.pair
+  changeExports(item.project,items=>items.filter(x=>x.id!==item.id).map(x=>{
+   if(!pair||x.pair!==pair)return x
+   const {pair:removed,openerSeconds,...single}=x
+   return single
+  }))
+  setReviewOutputs([])
+  if(run?.status==='done'&&run.project===item.project){delete localStorage.studioRun;setRun(null)}
+ }
  function patch(d){undo.current=[...undo.current.slice(-24),p];redo.current=[];save({...p,...d})}
  function update(d,extra={},i=t.index){patch({...extra,turns:p.turns.map((v,j)=>j===i?{...v,...d}:v)})}
  function history(from,to){if(from.current.length){to.current.push(p);save(from.current.pop());seek(0)}}
@@ -118,6 +142,7 @@ function Studio({state}){
   if(inFlight.current||message&&!confirm(message))return
   inFlight.current=true;stop();E('');B('Starting…')
   try{
+   if(payload.op==='export')await queue.current
    const j=await api('jobs',{...payload,confirmed:!!message,project:p.id})
    while(true){await sleep(850);const v=await api('jobs/'+j.id);if(v.status==='done'){done(v.result);break}B(v.message)}
   }catch(e){E(e.message)}finally{inFlight.current=false;B('')}
@@ -219,13 +244,13 @@ function Studio({state}){
  {modal==='Compare openings'&&<div className="maker"><OutputReview outputs={reviewOutputs}/></div>}
  {modal==='Episodes'&&<><div className="row"><input value={rename} onChange={e=>Z(e.target.value)}/><button className="btn" disabled={!rename.trim()} onClick={()=>{patch({title:rename.trim()});M('')}}>Rename</button></div>{projects.map(x=><button key={x.id} className="episode" onClick={()=>{stop();queue.current.then(()=>location.assign('/?episode='+x.id))}}><Film/>{x.title}<small>{stamp(length(x))}</small></button>)}<button className="dark" onClick={()=>open('New episode')}><Plus/> New episode</button></>}
  {modal.endsWith('turn')&&<Edit t={editing} save={(name,txt)=>{if(editing.id){if(name!==editing.speaker||txt!==editing.text){const x=turn(name,txt);if(p.narrationOnly)x.voiceOnly=true;if(p.studioLook)x.studioLook=p.studioLook;patch({openingHook:undefined,turns:p.turns.map(v=>v.id===editing.id?{...x,id:v.id,speed:v.speed}:v),research:null})}}else patch({turns:[...p.turns,{...turn(name,txt,p.turns.length),...(p.narrationOnly?{voiceOnly:true}:p.studioLook?{studioLook:p.studioLook}:{})}],research:null});M('')}} remove={editing.id&&p.turns.length>1?()=>{patch({openingHook:undefined,turns:p.turns.filter(x=>x.id!==editing.id),notes:p.notes.filter(n=>n.turn!==editing.id),research:null});M('');seek(0)}:null}/>}
- {modal==='Models'&&<><p>Choose your subscription. Each request needs your approval. The studio never switches accounts automatically.</p>{Object.entries(labels).map(([key,label])=><button className={'episode '+(provider===key?'chosen':'')} key={key} onClick={()=>{localStorage.provider=key;V(key);K(localStorage['model-'+key]||'')}}>{provider===key&&<Check/>}{label}<small>{statuses[key]||'Checking…'}</small></button>)}<label>Model ID for {labels[provider]} (optional)</label><input value={model} onChange={e=>{K(e.target.value);localStorage['model-'+provider]=e.target.value}} placeholder="Provider default"/><p>Extra usage may be billed. Sign in to Codex or Claude Code on the computer running the studio. Media services bill separately.</p><h3>Media accounts</h3>{['heygen','magnific'].map(k=>state.hosted?<div key={k} className="episode">{k==='heygen'?'HeyGen':'Magnific'}<small>{statuses[k]||'Checking…'} · Managed on host</small></div>:<button className="episode" key={k} onClick={()=>job({op:'authorize',provider:k},'Open '+k+' in your browser to reconnect this local app? No generation is requested.',()=>open('Models'))}>{k==='heygen'?'HeyGen':'Magnific'}<small>{statuses[k]||'Checking…'} · Reconnect</small></button>)}<button className="dark" onClick={()=>M('')}>Done</button></>}
+ {modal==='Models'&&<><p>Choose your subscription. Each request needs your approval. The studio never switches accounts automatically.</p>{Object.entries(labels).map(([key,label])=><button className={'episode '+(provider===key?'chosen':'')} key={key} onClick={()=>{localStorage.provider=key;V(key);K(localStorage['model-'+key]||'')}}>{provider===key&&<Check/>}{label}<small>{statuses[key]||'Checking…'}</small></button>)}<ModelPicker key={provider} api={api} provider={provider} model={model} onChange={value=>{K(value);localStorage['model-'+provider]=value}}/><p>Extra usage may be billed. Sign in to Codex or Claude Code on the computer running the studio. Media services bill separately.</p><h3>Media accounts</h3>{['heygen','magnific'].map(k=>state.hosted?<div key={k} className="episode">{k==='heygen'?'HeyGen':'Magnific'}<small>{statuses[k]||'Checking…'} · Managed on host</small></div>:<button className="episode" key={k} onClick={()=>job({op:'authorize',provider:k},'Open '+k+' in your browser to reconnect this local app? No generation is requested.',()=>open('Models'))}>{k==='heygen'?'HeyGen':'Magnific'}<small>{statuses[k]||'Checking…'} · Reconnect</small></button>)}<button className="dark" onClick={()=>M('')}>Done</button></>}
  {modal==='Host take'&&<><div className="row host"><Face look={p.studioLook} name={t.speaker}/><b>{t.speaker}</b><small>{Math.ceil(t.duration)}s estimated</small></div>
  <p>{t.text}</p><p>Import a recording or use the selected studio portrait and voice in HeyGen.</p>
  {p.studioLook?<p>{lookNames[p.studioLook]} · 9:16 · Selected portrait and Hindi voice</p>:<p>Import a recording of this line with audio. You can replace it later.</p>}
  <div className="row">{upload('speaker','Import MP4')}{(p.studioLook||state.studioLooks?.length>0)&&<button className="primary" onClick={generateHost}>{p.studioLook?'Generate take':'Choose studio'}</button>}</div></>}
  {modal==='Suggested edit'&&<><p>{String(suggestion.data.reason||'Review these changes.')}</p>{Object.entries(suggestion.data).filter(([k])=>k!=='reason').map(([k,v])=><p key={k}><b>{k}</b> · {String(v)}</p>)}<button className="primary" onClick={apply}>Apply suggestion</button></>}
- {modal==='Export'&&<><p>Local export · H.264 + AAC · No generation credits</p>{missing.length?<p>Import or generate {missing.length} missing speaker take(s) before exporting. Select a turn and choose Create.</p>:<>{[['test','5-second test from playhead','720p'],['720','Full episode · '+stamp(total),'720p'],['1080','Full episode · '+stamp(total),'1080p']].map(([k,title,q])=><button key={k} className={'episode '+(quality===k?'chosen':'')} onClick={()=>U(k)}>{quality===k&&<Check/>}{title}<small>{q}</small></button>)}<button className="primary" onClick={()=>job({op:'export',quality,p,frame},null,v=>patch({exports:[v,...p.exports]}))}><Clapperboard/> Render MP4</button></>}{p.exports.map(x=><div key={x.id}><a className="episode"  href={x.url} download><Download/> {x.opening&&x.opening+' · '}{x.quality==='test'?'Test':x.quality+'p'} · {x.duration.toFixed(1)}s <small>Download MP4</small></a>{x.subtitles&&<div className="row files"><a href={x.subtitles} download>Subtitles</a><a href={x.shots} download>Shot list</a></div>}</div>)}</>}
+ {modal==='Export'&&<><p>Local export · H.264 + AAC · No generation credits</p>{missing.length?<p>Import or generate {missing.length} missing speaker take(s) before exporting. Select a turn and choose Create.</p>:<>{[['test','5-second test from playhead','720p'],['720','Full episode · '+stamp(total),'720p'],['1080','Full episode · '+stamp(total),'1080p']].map(([k,title,q])=><button key={k} className={'episode '+(quality===k?'chosen':'')} onClick={()=>U(k)}>{quality===k&&<Check/>}{title}<small>{q}</small></button>)}<button className="primary" onClick={()=>job({op:'export',quality,p,frame},null,onExport)}><Clapperboard/> Render MP4</button></>}<VideoStorage api={api} project={p.id} refresh={exportRevision} onDeleted={onDeleted}/></>}
  </Modal>}
  {busy&&<div className="shade"><div className="busy"><LoaderCircle/>{busy}</div></div>}
  {err&&<div className="error">{err}<button onClick={()=>E('')}><X/></button></div>}

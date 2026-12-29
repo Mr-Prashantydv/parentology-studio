@@ -1,6 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {labels, savedProvider} from './tools'
 import MakeReel from './MakeReel'
+import ModelPicker from './ModelPicker'
+import VideoStorage from './VideoStorage'
 import I from './StudioIcon'
 import {lookNames, presenters, portrait} from './studioPortrait'
 import {usePageMotion, useLookChange} from './studioMotion'
@@ -295,10 +297,12 @@ export default function Composer({state,api}){
      <option value="local">Local planning and saved sources</option>
     </select></label>
     {planning!=='local'&&<><label>Planning provider<select value={provider} onChange={e=>{const k=e.target.value;setProvider(k);localStorage.provider=k;setModel(localStorage['model-'+k]||'')}}>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-      <label>Model ID <span>optional</span><input value={model} maxLength={91} placeholder="Provider default" onChange={e=>{setModel(e.target.value);localStorage['model-'+provider]=e.target.value}}/></label></>}
+      <ModelPicker key={provider} api={api} provider={provider} model={model}
+        onChange={value=>{setModel(value);localStorage['model-'+provider]=value}}/></>}
     <label className="checkRow"><input type="checkbox" checked={discover} onChange={e=>{localStorage.offerStock=e.target.checked?'yes':'no';stock(e.target.checked)}}/>Offer stock searches for missing visuals</label>
     {best&&<label className="checkRow"><input type="checkbox" checked={useMetrics} onChange={e=>metrics(e.target.checked)}/>Use timing and captions from the highest retention edit</label>}
     <p>Each model request, new HeyGen take and stock order needs approval. Your subscription may charge for extra usage.</p>
+    <button className="plainAction" type="button" onClick={()=>show('storage')}><I name="blank"/>Manage videos<I name="arrow"/></button>
     <Connections api={api}/>
     {state.hosted&&<BrowserSessions api={api}/>}
     <button className="mainCTA" onClick={close}>Done</button>
@@ -376,7 +380,10 @@ export default function Composer({state,api}){
   </div>
   {data.projects.length>0&&<Projects recent projects={data.projects} runs={runs} openRun={openRun}/>}
  </>:page==='projects'?<>
-  <div className="intro topline"><Title text="Projects"/><a className="newReel" href="#create"><I name="add"/>New reel</a></div>
+  <div className="intro topline projectHeader"><Title text="Projects"/><div>
+    <button className="plainAction" onClick={()=>show('storage')}><I name="blank"/>Manage videos</button>
+    <a className="newReel" href="#create"><I name="add"/>New reel</a>
+  </div></div>
   <Projects projects={data.projects} runs={runs} openRun={openRun}/>
  </>:<>
   <div className="intro"><Title text="Avatars"/><p>Choose a matched pair for Vimal and Navnidhi. Your script stays in place.</p></div>
@@ -386,7 +393,8 @@ export default function Composer({state,api}){
     {!available.length&&<p>The approved studio portraits are missing from private media.</p>}
  </>}
  </div>
- {modal&&<ShowDialog wide={modal==='preview'} close={close} title={{preview:lookNames[showPhoto],options:'Episode options',settings:'Settings',help:'How it works',hook:'Opening hook',speakers:'Speaker review',run:'Reel status'}[modal]}>
+ {modal&&<ShowDialog key={modal} wide={modal==='preview'} close={close} title={{preview:lookNames[showPhoto],options:'Episode options',settings:'Settings',storage:'Manage videos',help:'How it works',hook:'Opening hook',speakers:'Speaker review',run:'Reel status'}[modal]}>
+  {modal==='storage'&&<VideoStorage api={api} onDeleted={reload}/>}
   {modal==='preview'&&<StudioPair look={showPhoto} tall/>}
   {modal==='settings'&&settings()}
   {modal==='options'&&<div className="optionFields">

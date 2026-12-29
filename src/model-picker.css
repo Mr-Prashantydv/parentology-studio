@@ -1,0 +1,7 @@
+.modelPicker{min-width:0;text-align:left}
+.modelPicker label{display:block;font-weight:600}
+.modelPicker label+label{margin-top:10px}
+.modelPicker label :is(input,select){width:100%;font:inherit;font-weight:450;margin:6px 0 0}
+.modelPicker .modelInfo{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:5px;font-size:13px;color:#67695f;line-height:1.35}
+.modelPicker .modelInfo button{font:inherit;font-weight:650;min-height:24px;padding:2px;color:#a63313;background:none;border:none}
+.modelPicker .modelInfo button:hover{text-decoration:underline}

@@ -1,7 +1,7 @@
 from media import *
 import models, providers, threading, webbrowser, sys, urllib.error, time, connect, vault
 import production, local_speech, stock_archive, openers, insights
-import studio_looks, script_brief
+import studio_looks, script_brief, model_catalog, export_store
 from flask import Flask, Blueprint, request, send_from_directory, jsonify, abort, current_app, g
 from waitress import serve
 from concurrent.futures import ThreadPoolExecutor
@@ -55,8 +55,19 @@ def media(name):
     return send_from_directory(MEDIA,name)
 @studio.get('/exports/<name>')
 def export(name):
-    if not re.fullmatch(r'[a-f0-9]{16}\.(?:mp4|srt|csv)',name):abort(404)
+    if not export_store.downloadable(EXPORTS,name):abort(404)
     return send_from_directory(EXPORTS,name,as_attachment=True,download_name='Parentology-'+name)
+@studio.get('/api/models/<provider>')
+def planning_models(provider):
+    return jsonify(model_catalog.listing(provider))
+@studio.get('/api/exports')
+def list_exports():
+    with production.mutex:
+        return jsonify(export_store.listing(PROJECTS,EXPORTS,production.RUNS,jobs))
+@studio.post('/api/exports/<identifier>/delete')
+def delete_export(identifier):
+    with production.mutex:
+        return jsonify(export_store.remove(identifier,request.get_json(),PROJECTS,EXPORTS,production.RUNS,jobs))
 @studio.get('/api/state')
 def state():
     account = dict(hosted=True,csrf=g.csrf) if current_app.config['HOSTED'] else {}
@@ -117,6 +128,7 @@ def save():
     insights.validate_exports(project.get('exports',[]))
     with production.mutex:
         check(not pipeline.active(project['id']),'This cut is being made. Wait until it is ready before editing.')
+        export_store.merge_saved(project,PROJECTS)
         write(PROJECTS/(project['id']+'.json'),project)
     return {'ok':True}
 @studio.post('/api/upload')
@@ -195,7 +207,12 @@ pipeline=production.Production(workers,render_production,library,add_asset)
 
 @studio.post('/api/productions')
 def make_reel():
-    return jsonify(pipeline.start(request.get_json()))
+    d=request.get_json()
+    with production.mutex:
+        if isinstance(d,dict) and d.get('project'):
+            check(not any(j['op']=='export' and j['status']=='busy' and j['project']==d['project']
+                          for j in jobs.values()),'Finish the export before making another cut.')
+        return jsonify(pipeline.start(d))
 
 @studio.get('/api/productions/<key>')
 def production_state(key):
@@ -218,7 +235,12 @@ def execute(d,j):
     def update(msg):state.update(message=msg)
     try:
         op=d['op']
-        if op=='export':result=render(d,j,update)
+        if op=='export':
+            result=render(d,j,update)
+            with production.mutex:
+                export_store.record_manual(d['project'],result,PROJECTS,EXPORTS)
+                state.update(status='done',result=result)
+            return
         elif op in ('research','revise'):result=models.direct(d)
         elif op=='authorize':result=connect.authorize(d['provider'],update)
         elif op=='commons':result=providers.archive(d['query'])
@@ -236,6 +258,12 @@ def start():
     d=request.get_json()
     check(isinstance(d,dict) and d.get('op') in ('export','research','revise','authorize','commons','magnific','import','heygen'),'Unsupported operation.')
     op=d['op']
+    if op=='export':
+        p=d.get('p')
+        check(isinstance(p,dict) and p.get('id') and d.get('project',p['id'])==p['id'],
+              'Select a saved project to export.')
+        d['project']=p['id']
+        check(production.file_for(p['id'],PROJECTS).is_file(),'Save your project before exporting.')
     if op=='heygen':
         turn=d.get('turn')
         check(isinstance(turn,dict) and studio_looks.known(turn.get('studioLook')),
@@ -254,7 +282,10 @@ def start():
     if op not in ('export','commons') and not (op=='import' and d['item']['source'].startswith('Commons')):
         check(d.get('confirmed') is True,'Confirm provider use first.')
     j=uid()
-    jobs[j]=dict(status='busy',message='Working…',op=op,project=d.get('project'))
+    with production.mutex:
+        if op=='export':
+            check(not pipeline.active(d['project']),'Finish the current production before exporting.')
+        jobs[j]=dict(status='busy',message='Working…',op=op,project=d.get('project'))
     workers.submit(execute,d,j)
     return {'id':j}
 @studio.get('/api/jobs/<j>')

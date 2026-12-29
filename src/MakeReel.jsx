@@ -1,11 +1,13 @@
 import React,{useState,useRef,useEffect} from 'react'
 import {Check,Clapperboard,Download,ArrowRight,LoaderCircle} from 'lucide-react'
 import {labels} from './tools'
+import ModelPicker from './ModelPicker'
 import {lookNames} from './studioPortrait'
 
 export function OutputReview({outputs,openEditor}){
  const [selected,setSelected]=useState(0)
- const current=outputs[selected],paired=outputs.length===2
+ const current=outputs[selected]||outputs[0],paired=outputs.length===2
+ if(!current)return <p>This video is no longer saved.</p>
  return <>
   {paired&&<>
    <div className="openingSwitch" role="group" aria-label="Choose opening">
@@ -27,6 +29,7 @@ export default function MakeReel({api,source,provider,model,onRun,onFinish,initi
  const [run,setRun]=useState(initial),[mode,setMode]=useState('automatic')
  const [discover,setDiscover]=useState(true),[err,setErr]=useState('')
  const [alt,chooseAlt]=useState(provider==='codex'?'claude':'codex'),[waiting,W]=useState(false)
+ const [backup,setBackup]=useState('')
  const guard=useRef(false)
  function receive(next){setRun(next);onRun(next)}
  useEffect(()=>{
@@ -78,9 +81,10 @@ export default function MakeReel({api,source,provider,model,onRun,onFinish,initi
  {['stock','license'].includes(run.stage)&&<button disabled={waiting} className="dark full" onClick={()=>send('skip')}>Finish with saved footage</button>}
  {['director','research','creative'].includes(run.stage)&&<>
  <button disabled={waiting} className="dark full" onClick={()=>send('local')}>Continue with local planning</button>
- {run.mode==='assisted'&&<div className="row"><select aria-label="Backup model" value={alt} onChange={e=>chooseAlt(e.target.value)}>
+ {run.mode==='assisted'&&<><label>Backup provider<select aria-label="Backup provider" value={alt} onChange={e=>{chooseAlt(e.target.value);setBackup('')}}>
  {Object.entries(labels).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select>
- <button className="btn" disabled={waiting} onClick={()=>send('switch',{provider:alt})}>Review switch</button></div>}</>}
+ </label><ModelPicker key={alt} api={api} provider={alt} model={backup} onChange={setBackup}/>
+ <button className="btn" disabled={waiting} onClick={()=>send('switch',{provider:alt,model:backup})}>Review switch</button></>}</>}
  <button disabled={waiting} className="btn full" onClick={()=>send('resume')}>Resume with approval checks</button>{stop}</>}
  {status==='done'&&<><h3><Check size={17}/> {run.outputs?.length===2?'Both cuts are ready':'Your cut is ready'}</h3>
  <OutputReview outputs={run.outputs?.length?run.outputs:[run.output]} openEditor={()=>onFinish(run)}/>

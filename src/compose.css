@@ -118,6 +118,9 @@
 .composer .newReel{font-size:15px;width:auto;border-radius:12px;padding:10px 16px;min-height:40px}
 .workspace+.projectList{border-top:1px solid var(--edge);margin-top:clamp(30px,4.4vh,52px);padding-top:27px}
 .projectList .topline{margin-bottom:17px}
+.projectHeader,.projectHeader>div{flex-wrap:wrap}
+.projectHeader>div{display:flex;gap:10px}
+.composer .projectHeader .plainAction{font-size:14px}
 .projectList .topline a{font-size:14px;color:var(--dim);font-weight:590}
 .projectList .topline a:hover{color:var(--dark)}
 .projectGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
