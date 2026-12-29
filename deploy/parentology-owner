@@ -1,0 +1,21 @@
+#!/bin/sh
+# Run with sudo -H -u parentology from a private SSH terminal.
+set -eu
+test "$(id -un)" = parentology
+umask 077
+cd /var/lib/parentology
+export PATH=/opt/parentology/cli/node_modules/.bin:/opt/parentology/node/bin:/usr/bin:/bin
+export HOME=/var/lib/parentology
+export STUDIO_DOMAIN=parentology.localhost:17952
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONUTF8=1
+unset OPENAI_API_KEY ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN CODEX_API_KEY
+case "${1:-}" in
+  codex) exec codex login --device-auth ;;
+  claude) exec claude auth login --claudeai ;;
+  connect-heygen|connect-magnific) export PARENTOLOGY_AUTH_TUNNEL=1 ;;
+  connections|init|rotate|check) ;;
+  *) echo 'Choose check, connections, init, rotate, codex, claude, connect-heygen or connect-magnific.' >&2; exit 2 ;;
+esac
+cd /opt/parentology/app
+exec /opt/parentology/venv/bin/python -B hosted.py "$1"

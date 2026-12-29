@@ -1,4 +1,4 @@
-"""Private single-owner authentication for the HTTPS service. No accounts in the build."""
+"""Private single-owner authentication. No accounts in the build."""
 from contextlib import contextmanager
 import hashlib
 import hmac
@@ -17,6 +17,12 @@ LIFETIME = 12 * 60 * 60
 LIMIT = 5
 COOLDOWN = 300
 HASH = 'scrypt:32768:8:3'
+TUNNEL = 'parentology.localhost:17952'
+
+
+def origin(site):
+    # The only HTTP origin is a dedicated loopback name forwarded over SSH.
+    return ('http://' if site == TUNNEL else 'https://') + site
 
 
 def digest(value):
@@ -106,18 +112,21 @@ class Owner:
 
 
 def install(app, owner, site):
-    if not re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}', site):
+    tunnel = site == TUNNEL
+    if not tunnel and not re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}', site):
         raise ValueError('Set the public domain without a scheme, path or port.')
     owner.ready()
-    app.config.update(TRUSTED_HOSTS=[site], HOSTED=True, MAX_FORM_PARTS=12, MAX_FORM_MEMORY_SIZE=524288)
+    app.config.update(TRUSTED_HOSTS=[site.split(':')[0]], HOSTED=True, MAX_FORM_PARTS=12, MAX_FORM_MEMORY_SIZE=524288)
 
     @app.before_request
     def private():
-        if not request.is_secure or request.host.lower() != site:
+        if request.host.lower() != site or request.scheme + '://' + site != origin(site):
+            abort(403)
+        if tunnel and request.remote_addr != '127.0.0.1':
             abort(403)
         if request.method not in ('HEAD','GET','POST'):
             abort(405)
-        if request.method == 'POST' and request.headers.get('Origin') != 'https://' + site:
+        if request.method == 'POST' and request.headers.get('Origin') != origin(site):
             abort(403)
         if request.endpoint == 'signin':
             request.max_content_length = 4096
@@ -144,7 +153,8 @@ def install(app, owner, site):
             response.headers['Referrer-Policy'] = 'same-origin'
         response.headers.pop('Access-Control-Allow-Origin', None)
         response.headers['Cache-Control'] = 'private, no-store'
-        response.headers['Strict-Transport-Security'] = 'max-age=31536000'
+        if not tunnel:
+            response.headers['Strict-Transport-Security'] = 'max-age=31536000'
         response.headers['X-Robots-Tag'] = 'noindex, nofollow'
         response.headers['Cross-Origin-Resource-Policy'] = 'same-origin'
         response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'

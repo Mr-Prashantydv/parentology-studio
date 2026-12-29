@@ -2,7 +2,7 @@
 
 Turn a two-person script into a vertical video. Paste the conversation, check who says each line and choose how much help you want with research and editing. Preview the cut, leave a note on a specific moment and export a captioned MP4.
 
-**v1.1.0** · Windows x64 · Python + React · [Start locally](#start-locally) · [Host privately](HOSTING.md) · [Changes](CHANGELOG.md)
+**v1.1.1** · Python + React · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Changes](CHANGELOG.md)
 
 ## From script to reel
 
@@ -39,7 +39,7 @@ npm.cmd run build
 .\runtime\Scripts\python.exe server.py --studio-port --open
 ```
 
-Open [the local studio](http://127.0.0.1:17951/) if the browser does not open. The desktop app listens only on this computer. Keep its port private. Use [owner sign-in and HTTPS](HOSTING.md) for a server.
+Open [the local studio](http://127.0.0.1:17951/) if the browser does not open. The desktop app listens only on this computer. Keep its port private. Server installations use an owner password with a [private SSH tunnel](deploy/README.md) or [HTTPS](HOSTING.md).
 
 ### First storyboard without accounts
 
@@ -73,7 +73,7 @@ Check claims and image rights before publishing. A source link does not grant pe
 
 ### Choose how the agents run
 
-Open **Settings**. **Check connections** reads sign-in status without sending your script. Use the official Codex or Claude Code command-line program on the computer running the studio. Sign in under the same Windows user that runs Parentology. Codex is the default. The app accepts ChatGPT sign-in for Codex and Claude.ai sign-in for Claude Code.
+Open **Settings**. **Check connections** reads sign-in status without sending your script. Use the official Codex or Claude Code command-line program on the computer running the studio. Sign in under the same operating system account that runs Parentology. Codex is the default. The app accepts ChatGPT sign-in for Codex and Claude.ai sign-in for Claude Code.
 
 | Planning option | Live model work |
 | --- | --- |
@@ -113,4 +113,4 @@ The historical agent experiments under the lab folders use separate fixtures. Th
 | [src/signature](src/signature), [mixdown.py](mixdown.py), [reel_checks.py](reel_checks.py) | Captions, motion, sound and output checks |
 | [hosted.py](hosted.py), [owner_auth.py](owner_auth.py), [Caddyfile](Caddyfile) | Private owner sign-in and HTTPS |
 
-This is a single-owner workspace. For a dedicated Windows VPS, follow the [hosting guide](HOSTING.md). Keep the service private and use your own provider logins.
+This is a single-owner workspace. Keep the service private and sign in to your providers on the machine running the app.

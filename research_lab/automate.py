@@ -35,7 +35,8 @@ def check_media(data, directory):
     with TemporaryDirectory(prefix='source-review-',dir=directory) as tmp:
         folder=Path(tmp)
         (folder/'jobs.json').write_text(json.dumps(jobs),encoding='utf8')
-        subprocess.run([str(ROOT/'runtime/node.exe'),str(HERE/'sample.cjs'),tmp],
+        from media import NODE
+        subprocess.run([str(NODE),str(HERE/'sample.cjs'),tmp],
                        cwd=ROOT,check=True,timeout=360,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         checks=json.loads((folder/'checks.json').read_text(encoding='utf8'))
         if {a['id'] for a in checks}!={a['id'] for a in jobs}:

@@ -13,6 +13,10 @@ for d in (MEDIA,PROJECTS,EXPORTS,JOBS): d.mkdir(parents=True,exist_ok=True)
 FF=ROOT/'node_modules/ffmpeg-static/ffmpeg.exe'
 PROBE=ROOT/'node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe'
 NODE=ROOT/'runtime/node.exe'
+if os.name!='nt':
+    FF=Path(shutil.which('ffmpeg') or '/usr/bin/ffmpeg')
+    PROBE=Path(shutil.which('ffprobe') or '/usr/bin/ffprobe')
+    NODE=Path(shutil.which('node') or '/usr/bin/node')
 if not NODE.is_file():NODE=Path(shutil.which('node') or NODE)
 HIDDEN=getattr(sp,'CREATE_NO_WINDOW',0)
 def uid():return uuid.uuid4().hex[:16]

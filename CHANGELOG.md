@@ -1,5 +1,12 @@
 # Parentology Studio changes
 
+## 1.1.1
+
+- Run the editor on a private Ubuntu server. The [Linux guide](deploy/README.md) covers owner sign-in, SSH access, startup and fresh provider sign-in.
+- Keep the public HTTPS configuration separate from a single loopback address for private access. Both paths require owner authentication.
+- Use Linux FFmpeg, FFprobe and headless Chrome. Remotion now reads the studio modules correctly and chooses a worker count within the available CPU limit.
+- Encrypt optional Linux media sessions using a separate host key. Windows continues to use the current user's protected storage.
+
 ## 1.1.0
 
 - Create a storyboard from pasted text, Markdown or subtitles. Check speaker detection and choose an opening line before starting a reel.

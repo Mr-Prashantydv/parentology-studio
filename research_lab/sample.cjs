@@ -75,7 +75,7 @@ async function main(){
   const folder=path.resolve(process.argv[2])
   const jobs=JSON.parse(fs.readFileSync(path.join(folder,'jobs.json'),'utf8'))
   if(jobs.some(j=>!/^v\d+$/.test(j.id) || j.hold))throw Error('Unexpected media job')
-  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--mute-audio']})
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--mute-audio']})
   try{
     const [assets,news]=await Promise.all([
       pool(jobs.filter(j=>j.kind!=='news'),3,j=>sample(browser,j,folder)),

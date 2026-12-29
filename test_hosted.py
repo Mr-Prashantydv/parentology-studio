@@ -70,6 +70,26 @@ class Hosted(TestCase):
             self.assertEqual(self.get(path).status_code,401)
         self.assertEqual(self.get('/healthz').json,dict(status='ok'))
 
+    def test_ssh_mode_is_exact_loopback_only(self):
+        from owner_auth import TUNNEL,origin
+        base=origin(TUNNEL)
+        client=server.create_app(self.owner,TUNNEL).test_client()
+        self.assertEqual(client.get('/api/state',base_url=base).status_code,401)
+        for target in ('http://localhost:17952','http://parentology.localhost',
+                       'https://'+TUNNEL,'http://parentology.localhost:9999'):
+            self.assertIn(client.get('/signin',base_url=target).status_code,(400,403))
+        self.assertEqual(client.get('/signin',base_url=base,
+            environ_overrides={'REMOTE_ADDR':'192.0.2.1'}).status_code,403)
+        self.assertEqual(client.get('/signin',base_url=base).status_code,200)
+        token=client.get_cookie(FORM,domain='parentology.localhost')
+        self.assertTrue(token.secure and token.http_only)
+        form=dict(username='owner',password=self.password,csrf=token.value)
+        self.assertEqual(client.post('/signin',data=form,base_url=base,
+            headers={'Origin':'http://localhost:17952'}).status_code,403)
+        self.assertEqual(client.post('/signin',data=form,base_url=base,
+            headers={'Origin':base}).status_code,303)
+        self.assertTrue(client.get('/api/state',base_url=base).json['hosted'])
+
     def test_sign_in_expiry_and_sign_out(self):
         self.assertEqual(self.login('wrong').status_code,401)
         self.assertEqual(self.login(name='other').status_code,401)

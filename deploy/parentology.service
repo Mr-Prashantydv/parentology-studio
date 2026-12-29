@@ -1,0 +1,43 @@
+[Unit]
+Description=Parentology Studio private editor
+After=network.target
+ConditionPathExists=/var/lib/parentology/data/owner.sqlite3
+
+[Service]
+Type=simple
+User=parentology
+Group=parentology
+WorkingDirectory=/opt/parentology/app
+Environment=HOME=/var/lib/parentology
+Environment=STUDIO_DOMAIN=parentology.localhost:17952
+Environment=PATH=/opt/parentology/cli/node_modules/.bin:/opt/parentology/node/bin:/usr/bin:/bin
+Environment=CHROME_PATH=/opt/parentology/browsers/shell
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUTF8=1
+UMask=0077
+ExecStartPre=/opt/parentology/venv/bin/python -B hosted.py check
+ExecStart=/opt/parentology/venv/bin/python -B hosted.py serve
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=60
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/parentology
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+IPAddressDeny=169.254.169.254/32 fd20:ce::254/128
+TasksMax=1024
+MemoryMax=10G
+CPUQuota=300%
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

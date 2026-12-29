@@ -1,8 +1,10 @@
-# Parentology Studio · Single-owner hosting
+# Parentology Studio · Windows hosting
+
+For Ubuntu, use the [private Linux deployment guide](deploy/README.md).
 
 This build targets **one Windows x64 host and one owner**. All projects are private to that account. Keep the editor behind HTTPS. Caddy is the public endpoint. Waitress listens on 127.0.0.1 port 17946. The desktop launcher uses a separate listener for local work and has no password gate. Keep ports 17945, 17946, 17947 and 17951 off the public internet. Never proxy the desktop launcher.
 
-## Version 1.1.0
+## Windows server sizing
 
 Use this for the owner's personal Windows VPS. Start with 4 vCPUs, 8–16 GB RAM and 100 GB or more of SSD space for one editor. This is a sizing estimate. Allow more storage for high-resolution recordings, archived stock, exports and encrypted backups. Test with a short local cut before committing to a larger server.
 

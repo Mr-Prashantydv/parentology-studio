@@ -1,4 +1,4 @@
-"""HTTPS-only single-owner deployment behind the dedicated loopback reverse proxy."""
+"""Single-owner deployment behind an HTTPS proxy or an explicit private SSH tunnel."""
 import argparse
 import getpass
 import os
@@ -7,7 +7,7 @@ import sys
 import warnings
 from waitress import serve
 
-from owner_auth import Owner
+from owner_auth import Owner, TUNNEL, origin
 
 ROOT = Path(__file__).resolve().parent
 PORT = 17946
@@ -27,11 +27,11 @@ def configure(owner, rotate):
 
 def application(owner, site):
     from server import create_app
-    from media import NODE
-    if not NODE.is_file():
-        raise RuntimeError('Install Node.js on the host.')
-    for file in ['dist/index.html','templates/signin.html','node_modules/ffmpeg-static/ffmpeg.exe',
-                 'node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe','src/render.jsx','render.cjs',
+    from media import NODE, FF, PROBE
+    for binary in (NODE, FF, PROBE):
+        if not binary.is_file() or not os.access(binary, os.X_OK):
+            raise RuntimeError('Missing executable '+str(binary))
+    for file in ['dist/index.html','templates/signin.html','src/render.jsx','render.cjs',
                  'src/signature/fonts/anton.woff2','src/signature/fonts/fraunces.woff2',
                  'src/signature/fonts/dm-sans.woff2','render_signature.mjs','export_notes.cjs',
                  'src/signature/draw.mjs','studioLooks.json','studio_looks.py','script_brief.py']:
@@ -63,7 +63,7 @@ def main():
     app = application(account, site)
     if args.operation=='check':
         client = app.test_client()
-        url = 'https://' + site
+        url = origin(site)
         for path, expected in [('/healthz',200),('/signin',200),('/',303),('/api/state',401),('/media/check.mp4',401)]:
             if client.get(path,base_url=url).status_code != expected:
                 raise RuntimeError('Access check failed for '+path)
@@ -73,8 +73,8 @@ def main():
         return
     from server import pipeline
     pipeline.recover()
-    serve(app, host='127.0.0.1', port=PORT, threads=8, trusted_proxy='127.0.0.1',
-          trusted_proxy_headers={'x-forwarded-proto'}, clear_untrusted_proxy_headers=True,
+    proxy = {} if site == TUNNEL else dict(trusted_proxy='127.0.0.1', trusted_proxy_headers={'x-forwarded-proto'})
+    serve(app, host='127.0.0.1', port=PORT, threads=8, **proxy, clear_untrusted_proxy_headers=True,
           max_request_body_size=360*1024**2, channel_timeout=180)
 
 

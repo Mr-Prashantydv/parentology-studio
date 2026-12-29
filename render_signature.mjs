@@ -11,7 +11,7 @@ import notes from './export_notes.cjs'
 const [id,quality,frame,second,split]=process.argv.slice(2)
 if(!/^[0-9a-f]{16}$/.test(id)||!['1080','720','test'].includes(quality))throw Error('Invalid job')
 const p=JSON.parse(readFileSync('data/jobs/'+id+'.json','utf8'))
-const ff=resolve('node_modules/ffmpeg-static/ffmpeg.exe')
+const ff=process.platform==='win32'?resolve('node_modules/ffmpeg-static/ffmpeg.exe'):'ffmpeg'
 const dest=resolve('data/exports/'+id)
 const fps=30, w=quality==='1080'?1080:720,h=w*16/9
 let total=0,percent=0

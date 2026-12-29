@@ -60,9 +60,10 @@ def archive(intents):
             ('study',r'homework|lesson'),('school',r'dressed|backpack')] if re.search(rx,title+' '+filename,re.I)),None)
         if action not in intents:continue
         # Read dimensions from the local clip rather than assuming a filename is accurate.
-        run=subprocess.run([str(ROOT/'runtime/node.exe'),'-e',
-             "const {execFileSync}=require('node:child_process');process.stdout.write(execFileSync(require('ffprobe-static').path,['-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','json',process.argv[1]]))",
-             str(MEDIA/filename)],cwd=ROOT,timeout=12,check=True,capture_output=True)
+        from media import PROBE, HIDDEN
+        run=subprocess.run([str(PROBE),'-v','error','-select_streams','v:0',
+             '-show_entries','stream=width,height','-of','json',str(MEDIA/filename)],
+             cwd=ROOT,timeout=12,check=True,capture_output=True,creationflags=HIDDEN)
         size=json.loads(run.stdout)['streams'][0]
         pair=[size['width'],size['height']]
         if not full_hd([pair]):continue

@@ -1,7 +1,7 @@
 """Local OAuth redirect for the existing Parentology media clients."""
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from urllib.parse import urlsplit,parse_qs,urlencode
-import hashlib,base64,secrets,webbrowser,time,json
+import hashlib,base64,secrets,webbrowser,time,json,os,sys
 from urllib.request import urlopen, Request
 from vault import load,save
 from mcp import UA,TOKEN_URLS
@@ -32,10 +32,16 @@ def authorize(provider,update,*,client=None):
             self.end_headers()
             self.wfile.write(b'Return to Parentology Studio to check the connection.')
         def log_message(self,*args):pass
-    with HTTPServer(('127.0.0.1',80),Handler) as server:
+    # The registration remains on the browser's port 80. SSH forwards it to this
+    # unprivileged loopback port for the duration of the interactive sign-in only.
+    remote=os.name=='posix' and os.environ.get('PARENTOLOGY_AUTH_TUNNEL')=='1'
+    if remote and not sys.stdout.isatty():raise ValueError('Sign in from a private terminal.')
+    with HTTPServer(('127.0.0.1',17948 if remote else 80),Handler) as server:
         update('Complete sign-in in your browser')
         server.timeout=2
-        webbrowser.open(endpoint+'?'+urlencode(params))
+        url=endpoint+'?'+urlencode(params)
+        if remote:print('Open on the PC running the sign-in tunnel\n'+url,flush=True)
+        else:webbrowser.open(url)
         deadline=time.time()+180
         while 'code' not in result and time.time()<deadline:server.handle_request()
     if not result.get('code'):raise ValueError('Authorization cancelled or timed out.')

@@ -24,6 +24,8 @@ def request(url,payload=None,headers=None,method=None,limit=30_000_000,raw=False
 def clean():
     return {k:v for k,v in os.environ.items() if not k.upper().startswith(('CLAUDE','CODEX','ANTHROPIC','OPENAI','AZURE_OPENAI','AWS_','GOOGLE_','JJW_')) and not re.search('TOKEN|SECRET|API_KEY|PASSWORD',k,re.I)}
 def executable(name):
+    require_plan(name)
+    if os.name!='nt':return shutil.which(name) or name
     npm=Path(os.getenv('APPDATA',''))/'npm/node_modules'
     candidates=[npm/'@anthropic-ai/claude-code/bin/claude.exe'] if name=='claude' else list(npm.glob('@openai/codex/node_modules/@openai/codex-win32-*/vendor/*/bin/codex.exe'))
     return str(next((p for p in candidates if p.is_file()),None) or shutil.which(name+'.exe') or name)
