@@ -2,6 +2,27 @@
 
 A single-owner web app for making vertical conversations from a script. The Python service manages projects, media and jobs. The React editor uses Remotion for preview and export.
 
+## From script to reel
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/275d36c0-b0fd-4072-9745-33594e4ec9f5"><img src="docs/demo/cover.jpg" width="231" alt="Watch the Parentology Studio walkthrough. How would you film three words?"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/275d36c0-b0fd-4072-9745-33594e4ec9f5"><strong>Watch the demo</strong></a> · 30 seconds · 720p · <a href="docs/demo/Parentology-Studio.en.srt">English subtitles</a>
+</p>
+
+Watch a single note change the edit in *Shared Parenting*. At 00:17, the editor asks to cut to a hug while keeping the speaker’s voice. The revised shot plays at 00:21.
+
+The walkthrough combines saved Director, Research and Creative results with a manual edit in the app. The automated workflow for new scripts is still in development.
+
+<details>
+<summary>Play the video here on GitHub</summary>
+
+https://github.com/user-attachments/assets/275d36c0-b0fd-4072-9745-33594e4ec9f5
+
+</details>
+
 ## Get started on Windows x64
 
 Use Python 3.12, Node.js 22.12 or newer, npm and Chrome or Edge. In PowerShell from the project root run
