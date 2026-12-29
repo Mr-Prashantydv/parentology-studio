@@ -2,7 +2,7 @@
 
 Turn a two-person script into a vertical video. Paste the conversation, check who says each line and choose how much help you want with research and editing. Preview the cut, leave a note on a specific moment and export a captioned MP4.
 
-**v1.1.1** · Python + React · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Changes](CHANGELOG.md)
+**v1.2.0** · Python + React · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Changes](CHANGELOG.md)
 
 ## From script to reel
 
@@ -59,13 +59,18 @@ Navnidhi: Kaho, ‘Main yahin hoon. Ek hug chahiye, ya bas paas baithun?’
 
 ## How the automatic workflow works
 
-With approved studio portraits installed, choose a look and click **Create reel**. Both hosts use the same setting. The private library has Daylight, Midnight, School mornings, After bedtime, Ask Parentology, Weekend parenting and Podcast studio. The app verifies both portrait files before offering a pair.
+Paste the script, select a format in **Create** and click **Create reel**.
+
+- **Avatars** shows the hosts on camera. Choose a matching pair from Daylight, Midnight, School mornings, After bedtime, Ask Parentology, Weekend parenting or Podcast studio. The app verifies both private portraits before offering a pair.
+- **Voice only** makes a narrated vertical video. The app uses matching saved HeyGen speech first, including audio extracted from a verified presenter take. For a new line, review the wording and approve a speech recording. The request sends text and voice settings to HeyGen. It skips portrait uploads and avatar generation.
+
+Voice only appears when the private host voices are configured. For a new recording the host also needs its HeyGen subscription sign-in and account check. The editor matches footage and stills to the narration, then fills the remaining time with animated illustrations drawn locally. Preview and export share the same illustrations. They can cover an entire episode when no footage fits. The CSV shot list labels these intervals **Motion graphics**.
 
 | Stage | What happens | What you can review |
 | --- | --- | --- |
 | Director | Identifies speakers and directions, preserves the dialogue and plans the episode | Script, speakers and opening |
 | Research | Flags claims, suggests hooks and matches cutaways to the saved library. Live research can check web sources and suggest news visuals | Sources, warnings and shot ideas |
-| Presenters | Reuses matching takes or waits for an upload or a separately approved HeyGen take | Speaker, wording, studio and expected length |
+| Recordings | Reuses matching takes or pauses for a new recording. Voice only requests speech, Avatars requests speech and video | Speaker, wording, format and expected length |
 | Creative | Plans caption groups, motion, framing and cutaways against the recording | Storyboard and editable timeline |
 | Editor | Renders locally with FFmpeg and a canvas overlay or Remotion, mixes audio and checks the exported reel | Vertical MP4, SRT subtitles and CSV shot list for the new workflow |
 

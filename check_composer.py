@@ -42,8 +42,9 @@ def verify():
                 image.write_bytes(fixture)
                 image.with_suffix('.thumb.jpg').write_bytes(thumb)
                 studio_looks._PORTRAITS[look,host]=hashlib.sha256(fixture).hexdigest()
-        for mod in (models, providers, server, production, production.researcher):
+        for mod in (media, models, providers, server, production, production.researcher):
             mod.DATA = root
+        media.write(root/'hosts.json',{n[0]:dict(name=n,voice='test',speed=1) for n in production.HOSTS})
         for mod, keys in [(models, ('agent_request','direct','request','ask','runcli','status')),
                           (providers, ('request','tool','heygen','stock','archive','download'))]:
             for key in keys:
@@ -66,8 +67,11 @@ def verify():
             subprocess.run([media.NODE, 'verify-composer.cjs', server.ORIGIN], check=True,
                            timeout=95, env=models.clean(), creationflags=media.HIDDEN)
             runs = [json.loads(p.read_text(encoding='utf-8')) for p in production.RUNS.glob('*.json')]
-            assert len(runs) == 1 and runs[0]['status'] == 'cancelled'
-            r = runs[0]
+            assert len(runs) == 2 and all(r['status']=='cancelled' and not r['receipts'] for r in runs)
+            voice=next(r for r in runs if r['voice']=='narration')
+            assert voice['draft']['narrationOnly'] and 'studioLook' not in voice['draft']
+            assert all(t['voiceOnly'] and 'studioLook' not in t for t in voice['draft']['turns'])
+            r = next(r for r in runs if r['voice']=='presenter')
             assert [d['action'] for d in r['decisions']] == ['skip']
             assert r['draft']['studioLook']=='midnight'
             assert r['draft']['openingHook']=='Can I sit with you?'

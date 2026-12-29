@@ -74,8 +74,9 @@ export function Marks({t,s,color,captionY}){
  const elapsed=(s-g.at)/t.speed,left=(g.end-s)/t.speed
  const u=clamp(elapsed/.24)
  const scale=(1+(u-1)**2*(2.35*u-1))*ease(left/.17)
- const {x,scale:factor}=markPosition(t,g)
- const y=captionY*1920-342+8*Math.sin(4*elapsed)+33*(1-ease(elapsed/.28))
+ const {x,y:anchor,scale:factor}=markPosition(t,g)
+ if(!factor)return null
+ const y=(anchor??captionY*1920-342)+8*Math.sin(4*elapsed)+33*(1-ease(elapsed/.28))
  return <svg viewBox="0 0 1080 1920" style={{position:'absolute',width:1080,height:1920,left:0,top:0,pointerEvents:'none'}}>
   <g transform={'translate('+x+' '+y+') scale('+scale*factor+') rotate('+(-4+2.5*Math.cos(4*elapsed))+')'}
    style={{filter:'drop-shadow(0 3px 4px #0a071b99)'}} fill="none" stroke={ink} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">

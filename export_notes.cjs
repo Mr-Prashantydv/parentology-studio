@@ -28,7 +28,7 @@ module.exports = async function notes(p,path,start,stop){
       if(b<=a)return
       const rate=c?(c.rate||1):t.speed
       const trim=(c?c.inPoint||0:first*t.speed/30)+(a-offset-first)*rate/30
-      shots.push([stamp(a-start),stamp(b-start),t.speaker,c?.title||c?.text||t.speaker,c?.stockId||'',trim.toFixed(3),rate])
+      shots.push([stamp(a-start),stamp(b-start),t.speaker,c?.title||c?.text||(p.narrationOnly?'Motion graphics':t.speaker),c?.stockId||'',trim.toFixed(3),rate])
     }
     let current=0
     for(const cut of [...t.cuts].sort((a,b)=>a.at-b.at)){

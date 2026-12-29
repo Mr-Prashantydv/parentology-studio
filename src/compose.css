@@ -29,6 +29,19 @@
 .recordingStart p{color:#5b5b52;line-height:1.55}
 .composer .recordingStart svg{width:34px;height:34px;color:var(--dark)}
 .castPane{grid-area:cast;display:flex;flex-direction:column;min-width:0}.castPane h2{white-space:nowrap}
+.formatChoice{display:flex;background:#eeede8;padding:4px;border-radius:12px;flex:none}
+.formatChoice button{white-space:nowrap;border-radius:9px;padding:8px 14px;line-height:1.3;color:#5d5c56}
+.formatChoice button[aria-pressed=true]{background:white;color:var(--dark);box-shadow:0 1px 4px #20170c1c}
+.voicePreview{display:flex;flex:1;flex-direction:column;justify-content:center;gap:24px;background:#fbf0e4;border-radius:18px;overflow:hidden;padding:24px 20px 28px;text-align:center}
+.voiceScenes{display:flex;justify-content:center;align-items:center;margin:0 auto;width:100%;padding:10px 0}
+.voiceScenes canvas{width:31%;max-width:124px;aspect-ratio:9/16;border:3px solid #fffaf3;border-radius:14px;box-shadow:0 8px 20px #5921001e;transform:rotate(-9deg) translate(6%,4%)}
+.voiceScenes canvas:nth-child(2){position:relative;z-index:1;transform:translateY(-4%) scale(1.06)}
+.voiceScenes canvas:last-child{transform:rotate(9deg) translate(-6%,4%)}
+.voicePreview h3{font-size:20px;letter-spacing:-.5px;margin:0 0 5px}
+.voicePreview p{color:#625447;margin:0 auto;max-width:39ch;font-size:15px;line-height:1.45}
+@media(max-width:1000px){.formatChoice button{font-size:13px;padding:7px 10px}.castPane .currentLook svg:last-child{display:none}}
+@media(max-width:740px),(max-height:790px){.voiceScenes canvas{max-width:95px}.voicePreview{gap:14px;padding:15px 14px 20px}.voicePreview p{font-size:14px}}
+@media(max-width:440px){.formatChoice button{padding:6px 8px}.castPane .currentLook svg{display:none}}
 .actionPane{grid-area:action}
 .topline{justify-content:space-between;gap:12px}
 .composer h2{font:680 21px/1.25 'DM Sans Variable',sans-serif;color:var(--ink);letter-spacing:-.72px;display:flex;align-items:center;gap:9px}

@@ -148,6 +148,12 @@ export function hostCamera(t,s,motion){
 // Place the entire cue once so a camera change never makes the drawing jump.
 export function markPosition(t,g){
   const stock=t.cuts.some(c=>c.kind!=='text'&&c.at<g.end&&c.at+c.duration>g.at)
+  // Narrated scenes already carry their own artwork. Keep the additional
+  // accents above subjects on cutaways, away from faces and captions.
+  if(t.voiceOnly){
+    if(!stock&&['heart','speech','question','seed','people'].includes(g.kind))return {x:0,scale:0}
+    return {x:g.kind==='kite'?702:195,y:250,scale:1.16}
+  }
   if(!stock)return {x:g.kind==='question'?739:506,scale:1.5}
   if(g.kind==='kite')return {x:735,scale:1.26}
   if(g.kind==='question')return {x:798,scale:1.22}

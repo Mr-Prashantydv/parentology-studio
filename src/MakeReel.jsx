@@ -64,7 +64,7 @@ export default function MakeReel({api,source,provider,model,onRun,onFinish,initi
  {source.studioLook&&<p>Studio · {lookNames[source.studioLook]} · 9:16</p>}
  <p>Every new HeyGen take, stock request or model call needs approval.</p>
  <button className="primary full" disabled={waiting} onClick={()=>send('start')}><Clapperboard/>Start reel</button></>:<>
- <div className="row"><b>{run.title}{run.studioLook?' · '+lookNames[run.studioLook]:''}</b>{status==='working'&&<LoaderCircle className="spin"/>}</div>
+ <div className="row"><b>{run.title}{run.voice==='narration'?' · Voice only':run.studioLook?' · '+lookNames[run.studioLook]:''}</b>{status==='working'&&<LoaderCircle className="spin"/>}</div>
  {status==='working'&&<><p>{run.message}</p><div className="meter"><i style={{width:(run.percent?65+run.percent*.34:run.route.length*14+7)+'%'}}/></div><p>You can close this window. Keep the studio running.</p></>}
  {a&&<div className="permit" key={a.token}><h3>{a.title}</h3><p>{a.detail}</p>{a.excerpt&&<blockquote>{a.excerpt}</blockquote>}<p>{a.billing}</p>
  <button className="primary full" disabled={waiting} onClick={()=>send('approve')}>{a.action}<ArrowRight/></button>

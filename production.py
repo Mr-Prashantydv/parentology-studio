@@ -9,6 +9,7 @@ from copy import deepcopy
 from media import DATA, PROJECTS, MEDIA, EXPORTS, check, read, write, uid, validate, describe, probe, ff
 import models
 import providers
+import voiceover
 import local_speech
 import signature
 import openers
@@ -79,9 +80,11 @@ def pick_hook(p, choice='auto', suggestions=None):
 def new_project(data):
     history=projects()
     guided=data.get('editStyle')=='signature'
+    narration=data.get('voice')=='narration'
     studio='studioLook' in data
     recordings=data.get('recordingsOnly') is True
-    if studio or recordings:
+    if studio or recordings or narration:
+        check(not narration or (not studio and not recordings),'Voice-only episodes cannot use a studio portrait.')
         check(guided and (not studio or studio_looks.known(data['studioLook'])),'Choose a studio look.')
         plan=script_brief.plan(data.get('script'), data.get('host','Both'))
     else:
@@ -101,8 +104,12 @@ def new_project(data):
     providers.apply_performance(turns, data.get('performance'))
     if studio:
         studio_looks.apply_look(p,data['studioLook'])
-    if studio or recordings:pick_hook(p,data.get('hook','auto'))
-    if not recordings:signature.reuse(turns, history, MEDIA)
+    if studio or recordings or narration:pick_hook(p,data.get('hook','auto'))
+    if narration:
+        p['narrationOnly']=True
+        for turn in turns:turn['speed']=1
+        voiceover.reuse(turns,history)
+    elif not recordings:signature.reuse(turns, history, MEDIA)
     return validate(p)
 
 def pos(p,seconds):
@@ -191,7 +198,7 @@ def prompt(r):
         desc={'director':'Send the script to plan the episode. No web search.',
               'research':'Send the brief, dialogue and library titles for research with web search.',
               'creative':'Send the brief, sources, library titles and timing to plan the cut. No web search.'}
-        if stage=='research' and r['draft'].get('studioLook'):
+        if stage=='research' and (r['draft'].get('studioLook') or r['draft'].get('narrationOnly')):
             desc[stage]='Check the script against web sources, including relevant news, and find opening hooks and visual references. Sends dialogue and library titles to your model. Visual search terms may go to Wikimedia Commons.'
         billing='Uses your signed-in plan. Extra usage may be billed.'
         return dict(title=stage.title()+' · '+name,detail=desc[stage],billing=billing+' One request. No automatic retry.',
@@ -201,6 +208,11 @@ def prompt(r):
                     billing='Uses your signed-in plan. Extra usage may be billed.',action='Approve revision',skip='')
     if stage=='presenter':
         t=r['draft']['turns'][r['speaker']]
+        if r['voice']=='narration':
+            return dict(title='HeyGen voice · '+t['speaker'],excerpt=t['text'],
+                        detail=f"Line {r['speaker']+1} of {len(r['draft']['turns'])} · about {t['duration']:.1f} seconds. Only the text and voice settings go to HeyGen.",
+                        billing='One speech recording can use HeyGen credits. Exact cost unavailable. No avatar will be generated.',
+                        action='Approve voice')
         upload='Send the selected portrait and narration to HeyGen. ' if t.get('studioLook') else ''
         return dict(title='HeyGen · '+t['speaker'],detail='Turn '+str(r['speaker']+1)+' of '+str(len(r['draft']['turns']))+' · about '+str(round(t['duration'],1))+' seconds'+providers.performance_label(t),excerpt=t['text'],billing=upload+'One ElevenLabs voice recording inside HeyGen and one Avatar 6 video for this entire turn. Both can use HeyGen credits. Exact cost unavailable.',action='Approve this take',upload=True)
     if stage=='stock':
@@ -222,7 +234,7 @@ class Production:
         write(file_for(r['id'],RUNS),r)
 
     def public(self,r):
-        return {k:r[k] for k in ('id','project','status','stage','updated','message','quality','percent','approval','summary','issue','warnings','version','output','outputs','mode','route','title','counts','compareOpenings','studioLook') if k in r}
+        return {k:r[k] for k in ('id','project','status','stage','updated','message','quality','percent','approval','summary','issue','warnings','version','output','outputs','mode','route','title','counts','compareOpenings','studioLook','voice') if k in r}
 
     def all(self):
         with mutex:
@@ -260,14 +272,18 @@ class Production:
                 check(auto and not d.get('performance') and d.get('quality','1080')=='1080',
                       'Opening comparisons require local planning, saved takes and full resolution.')
                 d=dict(d,discover=False)
-            guided=auto or d.get('editStyle')=='signature'
+            narration=d.get('voice')=='narration'
+            if narration:
+                check(not compare and 'studioLook' not in d and not d.get('performance') and not d.get('recordingsOnly'),
+                      'Voice only cannot include a studio look, avatar settings or a presenter comparison.')
+            guided=auto or narration or d.get('editStyle')=='signature'
             if guided:
-                check(d.get('voice','presenter')=='presenter','Use filmed presenters for this edit.')
-                d=dict(d,editStyle='signature',voice='presenter',mode='assisted' if auto else d['mode'],
+                check(d.get('voice','presenter') in ('presenter','narration'),'Choose a presenter or narration.')
+                d=dict(d,editStyle='signature',voice='narration' if narration else 'presenter',mode='assisted' if auto else d['mode'],
                        discover=d.get('discover',True))
             check(d.get('mode','offline') in ('offline','assisted'),'Choose a planning mode.')
             offline=d.get('mode','offline')=='offline'
-            check(d.get('voice','local') in ('local','presenter'),'Choose a voice mode.')
+            check(d.get('voice','local') in ('local','presenter','narration'),'Choose a voice mode.')
             check(not offline or d.get('voice','local')=='local','Offline mode cannot request HeyGen.')
             check(not d.get('note') and not d.get('renderOnly'),'Use the editor to revise or export existing cuts.')
             check(type(d.get('discover',False)) is bool,'Choose whether to search for footage.')
@@ -281,6 +297,7 @@ class Production:
                 path=file_for(d['project'],PROJECTS)
                 check(path.exists(),'Episode not found.')
                 p=validate(read(path))
+                check(narration==bool(p.get('narrationOnly')),'Change format from Create with the original script.')
                 if not d.get('note') and not d.get('renderOnly'):
                     p.update(id=uid(),title=p['title'][:76]+' · New cut',exports=[],notes=[])
                     for t in p['turns']:
@@ -290,11 +307,12 @@ class Production:
                     for k in ('sound','palette','font','captionY','storyboard','approved','research','comparison'):p.pop(k,None)
                     if guided:
                         p['editStyle']='signature'
-                        signature.pace(p['turns'],p.get('directions',[]))
+                        if not narration:signature.pace(p['turns'],p.get('directions',[]))
                         providers.apply_performance(p['turns'], d.get('performance'))
                         if p.get('studioLook') or 'studioLook' in d:
                             studio_looks.apply_look(p,d.get('studioLook'))
-                        signature.reuse(p['turns'],projects(),MEDIA)
+                        if narration:voiceover.reuse(p['turns'],projects())
+                        else:signature.reuse(p['turns'],projects(),MEDIA)
                     else:p.pop('editStyle',None)
                 check(not self.active(p['id']),'An edit is already in progress. Open it from the library.')
             else:
@@ -312,6 +330,7 @@ class Production:
                    localOnly=offline or d.get('discover') is not True,receipts=[],compareOpenings=compare)
             if p.get('studioLook'):
                 r['studioLook']=p['studioLook']
+            if p.get('studioLook') or narration:
                 r['webResearch']=web
                 r['autoHook']=not d.get('project') and d.get('hook','auto')=='auto'
                 if auto and web and not compare:r['localStages'].remove('research')
@@ -334,17 +353,18 @@ class Production:
                 t=turns[r['speaker']]
                 if not t.get('file') and r['draft'].get('editStyle')=='signature':
                     # Repeated lines within the same episode share one take.
-                    signature.reuse([t],[{'turns':turns[:r['speaker']]}],MEDIA)
+                    if r['voice']=='narration':voiceover.reuse([t],[])
+                    else:signature.reuse([t],[{'turns':turns[:r['speaker']]}],MEDIA)
                 if not t.get('file'):break
                 r['speaker']+=1
             if r['speaker']==len(turns):
                 if r.get('renderOnly'):stage=r['stage']='edit'
                 elif r.get('note'):stage=r['stage']='visuals'
                 else:stage=r['stage']='creative'
-        r['message']=STAGES[stage]
+        r['message']='Preparing narration' if stage=='presenter' and r['voice']=='narration' else STAGES[stage]
         if stage=='render':r['percent']=0
         gate=(stage in AGENTS and r['mode']=='assisted' and stage not in r['localStages']) or (
-              stage=='presenter' and r['voice']=='presenter') or stage in CREDIT_STEPS
+              stage=='presenter' and r['voice'] in ('presenter','narration')) or stage in CREDIT_STEPS
         if gate:
             check(r['mode']=='assisted','Local runs cannot use a provider.')
             r.update(status='waiting',approval={**prompt(r),'token':uid()})
@@ -478,7 +498,8 @@ class Production:
             except Exception:
                 if 'Commons search unavailable.' not in r['warnings']:r['warnings'].append('Commons search unavailable.')
         if not asset and r.get('localOnly'):
-            r['warnings'].append('No matching shot for turn '+str(s['i']+1)+'. Kept the speaker or motion card.')
+            fallback='Using motion graphics.' if r['draft'].get('narrationOnly') else 'Kept the speaker or motion card.'
+            r['warnings'].append('No matching shot for turn '+str(s['i']+1)+'. '+fallback)
         if asset or r.get('localOnly'):self.finish_shot(r,asset)
         else:r['stage']='stock'
 
@@ -492,7 +513,7 @@ class Production:
                 r['stage']='research'
             elif stage=='research':
                 p['research']=researcher.research(r,self.library(),live)
-                if p.get('studioLook'):
+                if p.get('studioLook') or p.get('narrationOnly'):
                     # After a single approved Research call, Creative can plan
                     # Commons queries even with paid stock and generation off.
                     # Keep localOnly unchanged so misses never trigger paid steps.
@@ -523,7 +544,10 @@ class Production:
                 pending=[t for t in p['turns'] if not t.get('file')]
                 clips=local_speech.make_takes(pending,MEDIA,models.FF,describe,uid,models.HIDDEN,models.clean())
                 for t,clip in zip(pending,clips):t.update(clip)
+            elif r['voice']=='narration':
+                self.attach(r,voiceover.generate(p['turns'][r['speaker']],update))
             else:
+                check(not p.get('narrationOnly'),'Narration cannot start an avatar job.')
                 clip=providers.heygen(p['turns'][r['speaker']],update)
                 self.attach(r,clip)
         elif stage=='visuals':self.visual(r,update)
@@ -543,13 +567,13 @@ class Production:
                 if cached:self.finish_shot(r,cached)
                 else:r.update(stage='license',item=item)
             else:
-                r['warnings'].append('No suitable stock match. Kept the presenter on camera.')
+                r['warnings'].append('No suitable stock match. Using motion graphics.' if p.get('narrationOnly') else 'No suitable stock match. Kept the presenter on camera.')
                 self.finish_shot(r,None)
         elif stage=='license':
             self.finish_shot(r,self.add_asset(providers.import_asset(r['item'])))
         elif stage=='edit':
             validate(p)
-            check(all(t.get('file') for t in p['turns']),'Missing presenter video.')
+            check(all(t.get('file') for t in p['turns']),'Missing speaker recording.')
             for t in p['turns']:
                 t['cuts'].sort(key=lambda c:c['at'])
             if not r.get('renderOnly') and not r.get('note'):

@@ -1,9 +1,42 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createCanvas} from '@napi-rs/canvas'
-import {captionGroups,framing,hostCamera,openingFrame} from './plan.mjs'
+import {captionGroups,framing,hostCamera,openingFrame,markPosition} from './plan.mjs'
 import {bandHeight,hookLayout,paintHook} from './hook.mjs'
 import {makePainter} from './draw.mjs'
+import {paintNarration} from './narration.mjs'
+
+test('Narration scenes cover the whole frame and animate without footage or portraits',()=>{
+  const canvas=createCanvas(108,192),ctx=canvas.getContext('2d')
+  ctx.scale(.1,.1)
+  const frames=new Set()
+  for(const text of ['Tears','Together','School','Night','What?','Pause','Hug','Beside']){
+    for(const s of [0,1.3,3.99]){
+      ctx.clearRect(0,0,1080,1920)
+      paintNarration(ctx,{text,duration:4},s)
+      const rgba=ctx.getImageData(0,0,108,192).data
+      assert.ok(rgba.every((v,i)=>i%4!==3||v===255))
+      frames.add(canvas.toBuffer('image/png').toString('base64'))
+    }
+  }
+  assert.ok(frames.size>=21)
+})
+
+test('Speech timestamps choose the illustration. Extra marks stay clear of the subject.',()=>{
+  const canvas=createCanvas(108,192),ctx=canvas.getContext('2d')
+  ctx.scale(.1,.1)
+  const t={voiceOnly:true,cuts:[],duration:3,text:'Hug, sit?',words:[{word:'Hug,',start:0},{word:'sit?',start:2.3}]}
+  function still(s){
+    paintNarration(ctx,t,s,false)
+    return canvas.toBuffer('image/png')
+  }
+  assert.deepEqual(still(0),still(2.2))
+  assert.notDeepEqual(still(2.2),still(2.3))
+  const g={kind:'heart',at:0,end:1}
+  assert.equal(markPosition(t,g).scale,0)
+  t.cuts=[{kind:'video',at:0,duration:2}]
+  assert.ok(markPosition(t,g).y<350)
+})
 
 const turn={
   text:'Listen first. Give बच्चे your full attention.',

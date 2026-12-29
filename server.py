@@ -39,7 +39,7 @@ def index():return send_from_directory(ROOT/'dist','index.html')
 def assets(name):return send_from_directory(ROOT/'dist/assets',name)
 @studio.get('/media/<name>')
 def media(name):
-    if not re.fullmatch(r'[\w.-]+\.(jpg|jpeg|mp4|webm|webp|png)',name):abort(404)
+    if not re.fullmatch(r'[\w.-]+\.(jpg|jpeg|mp4|webm|webp|png)|voice-[a-f0-9]{24}\.m4a',name):abort(404)
     if name in ('V1.thumb.jpg','N1.thumb.jpg') and not (MEDIA/name).is_file():
         speaker='Vimal' if name.startswith('V') else 'Navnidhi'
         svg=('<svg xmlns="http://www.w3.org/2000/svg" width="540" height="960">'
@@ -61,7 +61,8 @@ def state():
     pending=[x for x in pipeline.all() if x['status'] in ('waiting','working','failed')]
     looks=[look for look in studio_looks.LOOKS if studio_looks.available(look)]
     return jsonify(signature=True,openings=True,studioLooks=looks,projects=[read(f) for f in sorted(PROJECTS.glob('*.json'),key=lambda f:-f.stat().st_mtime)],library=library(),jobs=jobs,
-                   productions=pending,offlineSpeech=local_speech.installed(),**account)
+                   productions=pending,offlineSpeech=local_speech.installed(),
+                   narrationReady=(DATA/'hosts.json').is_file(),**account)
 @studio.post('/api/script-preview')
 def script_preview():
     d=request.get_json()
@@ -73,8 +74,9 @@ def studio_draft():
     d=request.get_json()
     check(isinstance(d,dict),'Provide a script.')
     recordings=d.get('recordingsOnly') is True
-    check(recordings != ('studioLook' in d),'Select a studio or use recordings.')
-    options={'recordingsOnly':True} if recordings else {'studioLook':d['studioLook']}
+    narration=d.get('voice')=='narration'
+    check(sum((recordings,'studioLook' in d,narration))==1,'Choose narration, a studio or your own recordings.')
+    options={'voice':'narration'} if narration else {'recordingsOnly':True} if recordings else {'studioLook':d['studioLook']}
     with production.mutex:
         p=production.new_project(dict(script=d.get('script'),title=d.get('title'),
             host=d.get('host','Both'),hook=d.get('hook','auto'),
@@ -133,13 +135,13 @@ def render(d,identifier,update,*,comparison=False):
     from render_media import source_url
     from contextlib import nullcontext
     p=validate(d['p'])
-    check(all(t.get('file') for t in p['turns']),'Generate or import all speaker videos first.')
+    check(all(t.get('file') for t in p['turns']),'Record or import each speaker first.')
     mode=d['quality']
     check(mode in ['test','720','1080'],'Invalid resolution.')
     write(JOBS/(identifier+'.json'),p)
     frame=str(max(0,int(d.get('frame',0))))
     native=(p.get('editStyle')=='signature' and all(
-        c.get('kind')=='video' and c.get('file') for t in p['turns'] for c in t['cuts']))
+        (c.get('kind')=='video' or (p.get('narrationOnly') and c.get('kind')=='image')) and c.get('file') for t in p['turns'] for c in t['cuts']))
     command=([NODE,'render_signature.mjs',identifier,mode,frame] if native else
              [NODE,'render.cjs',identifier,str(PORT),mode,frame])
     if comparison:
@@ -203,7 +205,7 @@ def production_decision(key):
     if isinstance(decision,dict) and decision.get('action')=='approve':
         pending=pipeline.get(key)
         if pending['stage']=='presenter':
-            check(studio_looks.known(pending.get('studioLook')),
+            check(pending.get('voice')=='narration' or studio_looks.known(pending.get('studioLook')),
                   'Choose a studio look in Create before recording a new take.')
             if current_app.config['HOSTED']:
                 check((DATA/'hosts.json').is_file() and (DATA/'account.txt').is_file(),'Configure the presenters on the host first.')

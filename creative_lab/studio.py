@@ -42,7 +42,10 @@ def compile_edit(r,use_model):
     media={a['id']:a for a in research['media']}
     signature=p.get('editStyle')=='signature'
     if use_model:
-        plan=ask_json(r,PROMPT+(beats.PROMPT if signature else ''),dict(brief=r['brief'],research={k:research[k] for k in
+        guidance=beats.PROMPT if signature else ''
+        if p.get('narrationOnly'):
+            guidance=beats.NARRATION_PROMPT
+        plan=ask_json(r,PROMPT+guidance,dict(brief=r['brief'],research={k:research[k] for k in
             ('summary','shots','flags','media','sources')},
             takes=[dict(turn=i+1,voiceOnly=bool(t.get('voiceOnly')),seconds=round(t['duration']/t['speed'],2),
                     words=len(words(t))) for i,t in enumerate(turns)]))

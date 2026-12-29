@@ -86,6 +86,47 @@ class ProductionTest(TestCase):
     def approve(self,r):
         return self.p.decide(self.key,dict(action='approve',confirmed=True,token=r['approval']['token']))
 
+    def test_narration_uses_separate_line_approvals_without_avatars(self):
+        self.replace(media,'DATA',self.root)
+        self.replace(media,'JOBS',self.root)
+        media.write(self.root/'hosts.json',{n[0]:dict(name=n,voice=n,speed=1) for n in flow.HOSTS})
+        self.library=[]
+        self.start(voice='narration',mode='automatic',discover=False,webResearch=False)
+        def fake_voice(t, update):
+            self.assertTrue(t['voiceOnly'])
+            self.assertNotIn('studioLook',t)
+            name='voice-'+('a' if t['speaker']=='Vimal' else 'b')*24+'.m4a'
+            (flow.MEDIA/name).touch()
+            return dict(file=name,kind='audio',duration=2,voiceOnly=True)
+        with patch.object(flow.voiceover,'generate',side_effect=fake_voice) as speak:
+            for i,name in enumerate(flow.HOSTS):
+                r=self.state()
+                self.assertEqual((r['stage'],r['status']),('presenter','waiting'),r.get('issue'))
+                self.assertEqual(speak.call_count,i)
+                self.assertIn(name,r['approval']['title'])
+                self.assertEqual(r['approval']['action'],'Approve voice')
+                self.assertFalse(r['approval'].get('upload'))
+                with self.assertRaises(ValueError):
+                    self.p.decide(self.key,dict(action='approve',confirmed=True,token='bad'))
+                self.approve(r)
+                with self.assertRaises(ValueError):self.approve(r)
+            r=self.state()
+            self.assertEqual(r['status'],'done',r.get('issue'))
+            self.assertEqual(speak.call_count,2)
+            self.assertEqual(r['counts']['shots'],0)
+            self.assertTrue(self.rendered['narrationOnly'])
+            self.assertTrue(all(t['kind']=='audio' and t['graphics'] for t in self.rendered['turns']))
+            self.assertEqual(self.agent_calls,[])
+            self.rendered['turns'][0]['file']='clip.mp4'
+            with self.assertRaises(ValueError):media.validate(self.rendered)
+
+    def test_narration_rejects_avatar_and_comparison_options(self):
+        for options in [dict(studioLook='daylight'),dict(performance={'expression':'auto'}),
+                        dict(recordingsOnly=True),dict(compareOpenings=True)]:
+            with self.assertRaises(ValueError):
+                self.start(voice='narration',mode='automatic',**options)
+        self.assertFalse(self.p.all())
+
     def test_full_handoff_single_use_approvals(self):
         r=self.start()
         self.assertFalse(self.pool.jobs)

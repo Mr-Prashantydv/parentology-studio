@@ -53,7 +53,8 @@ def _speech(layout, file, start, stop):
             if first >= stop or end <= start:
                 continue
             name = turn.get('file', '')
-            check(re.fullmatch(r'[\w-]+\.(mp4|webm)', name) and (MEDIA / name).is_file(),
+            check((re.fullmatch(r'[\w-]+\.(mp4|webm)', name) or
+                   (turn.get('voiceOnly') and re.fullmatch(r'voice-[a-f0-9]{24}\.m4a',name))) and (MEDIA / name).is_file(),
                   'Missing presenter recording.')
             path = MEDIA / name
             track = next((s for s in probe(path)['streams'] if s['codec_type'] == 'audio'), None)

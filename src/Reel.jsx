@@ -3,7 +3,8 @@ import {portraitFile} from './studioPortrait'
 import {Motion,Matte,Captions} from './Motion'
 import {Overlay} from './signature/Overlay'
 import {clamp,framing as crop,hostCamera} from './signature/plan.mjs'
-import {AbsoluteFill, Sequence, OffthreadVideo, Img, useCurrentFrame, interpolate} from 'remotion'
+import {AbsoluteFill, Sequence, OffthreadVideo, Img, Audio, useCurrentFrame, interpolate} from 'remotion'
+import {paintNarration} from './signature/narration.mjs'
 import '@fontsource-variable/manrope'
 import '@fontsource/noto-sans-devanagari/800.css'
 
@@ -85,6 +86,11 @@ function closingTrim(t,p,c){
  if(!source)return 0
  return Math.floor(fps*Math.min(2.5,Math.max(0,source.duration-c.duration-.08)))
 }
+export function NarrationArt({t,s,motion=true}){
+ const canvas=React.useRef(null)
+ React.useLayoutEffect(()=>{paintNarration(canvas.current.getContext('2d'),t,s,motion)},[t,s,motion])
+ return <canvas ref={canvas} width={1080} height={1920} style={{width:'100%',height:'100%',position:'absolute',inset:0}}/>
+}
 function Speaker({t,url,p,frames}){
  const f=useCurrentFrame(),s=f*t.speed/fps
  const signature=p.editStyle==='signature'
@@ -92,13 +98,13 @@ function Speaker({t,url,p,frames}){
  const line=signature?null:phrases(t,p.style==='Punchy'?3:t.graphics?4:5).filter(row=>row[0].start<=s+0.025).at(-1)
  const active=line?.filter(w=>w.start<=s+0.025).at(-1)
  const zoom=1.012*(t.zoom||1)*(p.motion && Math.floor(s/3.8)%2?1.085:1)
- const style=signature&&t.file?{...hostCamera(t,s,p.motion),filter:'contrast(1.035) saturate(1.07) brightness(1.015)'}:
+ const style=signature&&!p.narrationOnly&&t.file?{...hostCamera(t,s,p.motion),filter:'contrast(1.035) saturate(1.07) brightness(1.015)'}:
    {...cover,objectPosition:t.speaker==='Vimal'?'53% center':'48% center',transformOrigin:'50% 30%', transform:'scale('+zoom+')'}
  return <AbsoluteFill style={{background:'#191919',overflow:'hidden',fontFamily:'Manrope Variable,Noto Sans Devanagari,sans-serif'}}>
- {t.file?<OffthreadVideo pauseWhenBuffering src={url+t.file} playbackRate={t.speed} style={style}/>:<><Img src={url+portraitFile(p.studioLook,t.speaker)} style={style}/><div style={{position:'absolute',top:70,left:66,padding:'18px 32px',borderRadius:65,color:'white',fontSize:39,background:'#171717ca'}}>Storyboard · {t.speaker}</div></>}
- {t.voiceOnly&&<Matte t={t} s={s}/>}
- {playbackCuts(t).map(c=><Sequence key={c.id} from={Math.round(c.at*fps/t.speed)} durationInFrames={Math.max(1,Math.round((c.at+c.duration)*fps/t.speed)-Math.round(c.at*fps/t.speed))} premountFor={signature?10:0}>
- <Cut cut={c} url={url} speed={t.speed} trim={closingTrim(t,p,c)} framing={t.voiceOnly&&c.planned?t.zoom||1:1} signature={signature} motion={p.motion}/>
+ {p.narrationOnly?<><NarrationArt t={t} s={s} motion={p.motion}/>{t.file&&<Audio src={url+t.file} playbackRate={t.speed}/>}</>:t.file?<OffthreadVideo pauseWhenBuffering src={url+t.file} playbackRate={t.speed} style={style}/>:<><Img src={url+portraitFile(p.studioLook,t.speaker)} style={style}/><div style={{position:'absolute',top:70,left:66,padding:'18px 32px',borderRadius:65,color:'white',fontSize:39,background:'#171717ca'}}>Storyboard · {t.speaker}</div></>}
+ {t.voiceOnly&&!p.narrationOnly&&<Matte t={t} s={s}/>}
+ {(p.narrationOnly?t.cuts:playbackCuts(t)).map(c=><Sequence key={c.id} from={Math.round(c.at*fps/t.speed)} durationInFrames={Math.max(1,Math.round((c.at+c.duration)*fps/t.speed)-Math.round(c.at*fps/t.speed))} premountFor={signature?10:0}>
+ <Cut cut={c} url={url} speed={t.speed} trim={closingTrim(t,p,c)} framing={t.voiceOnly&&!p.narrationOnly&&c.planned?t.zoom||1:1} signature={signature} motion={p.motion}/>
  </Sequence>)}
  {signature&&<Overlay t={t} p={p} s={s} words={tokens} frames={frames}/>}
  {!signature&&t.graphics&&<Captions f={f} t={t} p={p} s={s} line={line} active={active}/>}

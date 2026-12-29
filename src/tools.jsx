@@ -32,7 +32,7 @@ export function Script({p,current,frame,seek,edit,add}){
    if(!prev||prev.text.length>140||/[.?!।]$/.test(prev.text))groups.push({start:row[0].start,text:''})
    const g=groups.at(-1);g.text=(g.text+' '+row.map(w=>w.word).join(' ')).trim()
  }
- return <section key={t.id}><div className="row host"><Face look={p.studioLook} name={t.speaker}/><b>{t.speaker}</b><small>{time(t.from)}</small><button className="edit" onClick={()=>edit(t)}>Edit</button></div>
+ return <section key={t.id}><div className="row host">{!p.narrationOnly&&<Face look={p.studioLook} name={t.speaker}/>}<b>{t.speaker}</b><small>{time(t.from)}</small><button className="edit" onClick={()=>edit(t)}>Edit</button></div>
  {groups.map((g,i)=>{
  const active=t.id===current.id&&frame>=t.from+Math.floor(g.start*fps/t.speed)&&(!groups[i+1]||frame<t.from+Math.floor(groups[i+1].start*fps/t.speed))
  return <button className={'passage '+(active?'active':'')} key={i} onClick={()=>seek(t.from+Math.floor(g.start*fps/t.speed))}>{g.text}</button>})}
@@ -46,8 +46,8 @@ export function Timeline({p,frame,seek,play,playing,back,next}){
  <div className="row zoom"><button aria-label="Zoom out" onClick={()=>Z(Math.max(1,zoom-.5))}><Minus/></button><input type="range" min="1" max="5" step=".5" value={zoom} onChange={e=>Z(+e.target.value)}/><button aria-label="Zoom in" onClick={()=>Z(Math.min(5,zoom+.5))}><Plus/></button></div></div>
  <div className="tracks"><div className="trackIcons"><Film/><AudioLines/></div><div className="tScroll"><div ref={ref} className="track" style={{width:100*zoom+'%'}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);pos(e)}} onPointerMove={e=>{if(e.buttons===1)pos(e)}}>
  <div className="ruler">{Array.from({length:Math.ceil((total*.966)/(step*30))},(_,i)=><small key={i} style={{left:pct(i*step*30)}}>{time(i*step*30)}</small>)}</div>
- {turns.map(t=><React.Fragment key={t.id}><div className="strip" style={{left:pct(t.from),width:pct(t.frames),backgroundImage:'url('+src+(t.thumb||portraitFile(p.studioLook,t.speaker))+')'}}><span>{t.speaker}</span>
- {playbackCuts(t).map(c=><div key={c.id} className="mini" style={{left:100*c.at/t.duration+'%',width:100*c.duration/t.duration+'%',backgroundImage:c.thumb?'url('+src+c.thumb+')':''}}/>)}</div>
+ {turns.map(t=><React.Fragment key={t.id}><div className="strip" style={{left:pct(t.from),width:pct(t.frames),backgroundImage:p.narrationOnly?'linear-gradient(120deg,#146e72,#17344c)':'url('+src+(t.thumb||portraitFile(p.studioLook,t.speaker))+')'}}><span>{t.speaker}</span>
+ {(p.narrationOnly?t.cuts:playbackCuts(t)).map(c=><div key={c.id} className="mini" style={{left:100*c.at/t.duration+'%',width:100*c.duration/t.duration+'%',backgroundImage:c.thumb?'url('+src+c.thumb+')':''}}/>)}</div>
  <div className={'wave '+(t.index%2?'blue':'')} style={{left:pct(t.from),width:pct(t.frames)}}>{t.wave?<svg width="100%" height="100%" preserveAspectRatio="none" viewBox={'0 0 '+t.wave.length+' 100'}><path d={t.wave.map((v,i)=>'M'+i+' '+(50-v/2)+'v'+v).join(' ')} stroke="currentColor" strokeWidth=".72"/></svg>:<small>Awaiting voice</small>}</div></React.Fragment>)}
  <div className="cursor" style={{left:pct(frame)}}/></div></div></div></div>
 }

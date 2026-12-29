@@ -10,6 +10,13 @@ kite, book, broken and people. Plan a short burst of action around the hook,
 leave time on the presenter between cutaways and hold on the closing emotion.
 Keep the supplied spoken script intact."""
 
+NARRATION_PROMPT = """
+This is audio narration with no visible presenters. Fill the timeline with relevant
+footage, stills or animated illustration. Include a beats list per turn with exact
+one-based focus positions from Research. Pick only verified candidate IDs at each
+focus. Prefer a relevant opening shot. A null ID signals full-screen illustration.
+Use a metaphor for emotions and abstract ideas. Keep every spoken word intact."""
+
 def anchors(t):
     """Same weighted estimates as the player for a recording without timestamps."""
     parts=t['text'].split()
@@ -228,7 +235,7 @@ def compile_signature(r, notes, plan, media, motifs):
         if (i==0 and cuts and cuts[0]['assetId'] and cuts[0]['at']<=1.1 and 'graphic' not in choice):
             later=[g for g in graphics if g['at']>=cuts[0]['at']]
             if later:graphics=later
-        keep_marks_on_presenter(graphics,cuts)
+        if not turn.get('voiceOnly'):keep_marks_on_presenter(graphics,cuts)
         turn['graphics']=[dict(g,at=g['at']*speed,end=min(turn['duration'],g['end']*speed)) for g in graphics]
         for cut in cuts:
             start=round(cut['at']*speed,5)

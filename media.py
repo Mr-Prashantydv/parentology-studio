@@ -78,9 +78,15 @@ def seed():
     write(PROJECTS/'shared.json',dict(id='shared',title='Shared parenting',style='Highlight',motion=True,accent='#ffcb50',turns=turns,notes=[],versions=[],exports=[]))
 def validate(p):
     check(re.fullmatch('[a-z0-9]{1,32}',p['id']) and 0<len(p['turns'])<=120,'Invalid project.')
+    narration=p.get('narrationOnly') is True
+    if narration:check(not p.get('studioLook') and p.get('editStyle')=='signature','Check the narration format.')
     for t in p['turns']:
+        if narration:
+            check(t.get('voiceOnly') is True and not t.get('studioLook') and (not t.get('file') or
+                (re.fullmatch(r'voice-[a-f0-9]{24}\.m4a',t['file']) and (MEDIA/t['file']).is_file())),
+                'Voice-only episodes require a narration track for every line.')
         check(t['speaker'] in ('Vimal','Navnidhi') and .5<=t['speed']<=2 and .1<=t['duration']<=1800,'Check speaker and timing.')
-        for item in [t,*t['cuts']]:
+        for item in (t['cuts'] if narration else [t,*t['cuts']]):
             name=item.get('file')
             if name:check(re.fullmatch(r'[\w-]+\.(mp4|webm|jpg|png|webp|jpeg)',name) and (MEDIA/name).is_file(),'Missing local clip.')
     return p

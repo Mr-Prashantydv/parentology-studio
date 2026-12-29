@@ -116,7 +116,7 @@ function mark(ctx,g,t,s,color,top){
   const z=(1+(u-1)**2*(2.35*u-1))*ease(left/.17)*placement.scale
   if(z<.01)return
   ctx.save()
-  ctx.translate(placement.x,top-342+8*Math.sin(4*elapsed)+33*(1-ease(elapsed/.28)))
+  ctx.translate(placement.x,(placement.y??top-342)+8*Math.sin(4*elapsed)+33*(1-ease(elapsed/.28)))
   ctx.scale(z,z);ctx.rotate(rad*(-4+2.5*Math.cos(4*elapsed)))
   ctx.shadowColor='#0a071b99';ctx.shadowBlur=6;ctx.shadowOffsetY=4
   symbol(ctx,g.kind,elapsed,color)

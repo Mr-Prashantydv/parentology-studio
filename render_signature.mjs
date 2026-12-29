@@ -7,6 +7,7 @@ import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {hostCamera,framing,clamp} from './src/signature/plan.mjs'
 import {makePainter} from './src/signature/draw.mjs'
 import notes from './export_notes.cjs'
+import {paintNarration} from './src/signature/narration.mjs'
 
 const [id,quality,frame,second,split]=process.argv.slice(2)
 if(!/^[0-9a-f]{16}$/.test(id)||!['1080','720','test'].includes(quality))throw Error('Invalid job')
@@ -59,6 +60,24 @@ const EOI=Buffer.from([255,217])
 async function sequence(out,t,cut,first,last,lead=false){
   const a=Math.max(first,start),b=Math.min(last,stop)
   if(a>=b)return
+  if(p.narrationOnly&&(!cut||cut.kind==='image')){
+    let image
+    if(cut){
+      if(!/^[\w-]+\.(?:webp|png|jpg|jpeg)$/.test(cut.file))throw Error('Invalid image')
+      image=await loadImage(resolve('data/media',cut.file))
+    }
+    for(let n=a;n<b;n++){
+      const s=(n-t.from)*t.speed/fps
+      paintNarration(ctx,t,s,p.motion)
+      if(image){
+        const zoom=(cut.zoom||1)+(p.motion ? .093*clamp((n-first)*t.speed/(fps*cut.duration)):0)
+        const pos=framing({...cut,width:image.width,height:image.height},zoom)
+        ctx.drawImage(image,pos.left,pos.top,pos.width,pos.height)
+      }
+      await writeFrame(out,t,s,n+1)
+    }
+    return
+  }
   const media=cut||t
   if(!/^[\w-]+\.(mp4|webm)$/.test(media.file))throw Error('Missing local video')
   const rate=cut?cut.rate||1:t.speed
@@ -78,16 +97,17 @@ async function sequence(out,t,cut,first,last,lead=false){
       const pos=cut?framing(asset,(cut.zoom||1)+(p.motion&&!lead ? .038*clamp((n-first)*t.speed/(fps*cut.duration)):0)):
         hostCamera(asset,s,p.motion)
       ctx.drawImage(pic,pos.left,pos.top,pos.width,pos.height)
-      paint(t,s,total)
-      if(out.stdin.destroyed)throw Error('Encoder stopped')
-      const pixels=canvas.data()
-      if(!out.stdin.write(pixels))await once(out.stdin,'drain')
-      n++
-      const progress=Math.floor(100*(second?n/total:(n-start)/(stop-start)))
-      if(progress>percent){percent=progress;console.log(progress)}
+      await writeFrame(out,t,s,++n)
     }
     if((await decoder.done)[0]!==0||n!==b)throw Error('Unexpected frame count '+n+' wanted '+b)
   }finally{if(decoder.exitCode===null)decoder.kill()}
+}
+async function writeFrame(out,t,s,n){
+  paint(t,s,total)
+  if(out.stdin.destroyed)throw Error('Encoder stopped')
+  if(!out.stdin.write(canvas.data()))await once(out.stdin,'drain')
+  const progress=Math.floor(100*(second?n/total:(n-start)/(stop-start)))
+  if(progress>percent){percent=progress;console.log(progress)}
 }
 async function encode(path,lead){
   const output=spawnFF(['-f','rawvideo','-pix_fmt','rgba','-s',w+'x'+h,'-framerate','30','-i','pipe:0','-an',

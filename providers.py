@@ -239,7 +239,15 @@ def _heygen_asset(name, content_type, data):
     tool('heygen','complete_asset_upload',assetId=upload['asset_id'],checksumSha256=sha)
     return upload['asset_id']
 
+def heygen_session():
+    headers={'Authorization':'Bearer '+mcp.refresh('heygen'),'User-Agent':'python-httpx/0.27.0'}
+    profile=request('https://api.heygen.com/v3/users/me',headers=headers)
+    d=profile.get('data',profile)
+    check(d.get('username')==(DATA/'account.txt').read_text().strip() and d.get('billing_type')=='subscription' and d.get('subscription',{}).get('plan')=='pro','Expected Parentology HeyGen Pro account unavailable.')
+    return headers
+
 def heygen(turn,update):
+    check(not turn.get('voiceOnly'),'Use the voice-only workflow for this line.')
     with lock:
         speaker=read(DATA/'hosts.json')[turn['speaker'][0]]
         text=turn['text'].strip()
@@ -262,10 +270,7 @@ def heygen(turn,update):
         out=MEDIA/(sig+'.mp4')
         if state.get('complete') and out.exists():return _take_result(out,state,key,plan)
         update('Checking HeyGen subscription')
-        headers={'Authorization':'Bearer '+mcp.refresh('heygen'),'User-Agent':'python-httpx/0.27.0'}
-        profile=request('https://api.heygen.com/v3/users/me',headers=headers)
-        d=profile.get('data',profile)
-        check(d.get('username')==(DATA/'account.txt').read_text().strip() and d.get('billing_type')=='subscription' and d.get('subscription',{}).get('plan')=='pro','Expected Parentology HeyGen Pro account unavailable.')
+        headers=heygen_session()
         if portrait is not None and not state.get('image'):
             update('Uploading the '+studio_looks.label(look)+' portrait for '+speaker['name'])
             state['image']=_heygen_asset(studio_looks.filename(look,speaker['name']),'image/png',portrait)

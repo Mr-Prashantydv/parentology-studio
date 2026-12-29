@@ -1,5 +1,11 @@
 # Parentology Studio changes
 
+## 1.2.0
+
+- Choose **Voice only** or **Avatars** on the Create screen. Preserve the script when switching and the format when making a new cut.
+- Reuse exact-match HeyGen audio or approve speech one line at a time. An interrupted speech request stays blocked against duplicate charges.
+- Edit narration with footage and photos. Locally drawn scenes fill every remaining frame in the preview and export. The shot list identifies these intervals.
+
 ## 1.1.1
 
 - Run the editor on a private Ubuntu server. The [Linux guide](deploy/README.md) covers owner sign-in, SSH access, startup and fresh provider sign-in.

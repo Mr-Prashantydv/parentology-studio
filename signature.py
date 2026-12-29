@@ -80,6 +80,10 @@ def clock(turn):
 def prepare(p, media):
     exact = True
     for t in p['turns']:
+        if p.get('narrationOnly'):
+            check(t.get('voiceOnly') and t.get('file'), 'Record each voice before editing.')
+            if not clock(t):exact=False
+            continue
         check(t.get('file') and not t.get('voiceOnly'), 'A filmed take is required for each presenter.')
         if not t.get('width') or not t.get('height'):
             video = next(s for s in probe(media/t['file'])['streams'] if s['codec_type']=='video')
