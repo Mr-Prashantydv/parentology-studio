@@ -1,6 +1,8 @@
 # Parentology Studio
 
-A single-owner web app for making vertical conversations from a script. The Python service manages projects, media and jobs. The React editor uses Remotion for preview and export.
+Turn a two-person script into a vertical video. Paste the conversation, check who says each line and choose how much help you want with research and editing. Preview the cut, leave a note on a specific moment and export a captioned MP4.
+
+**v1.1.0** · Windows x64 · Python + React · [Start locally](#start-locally) · [Host privately](HOSTING.md) · [Changes](CHANGELOG.md)
 
 ## From script to reel
 
@@ -14,7 +16,7 @@ A single-owner web app for making vertical conversations from a script. The Pyth
 
 Watch a single note change the edit in *Shared Parenting*. At 00:17, the editor asks to cut to a hug while keeping the speaker’s voice. The revised shot plays at 00:21.
 
-The walkthrough combines saved Director, Research and Creative results with a manual edit in the app. The automated workflow for new scripts is still in development.
+This earlier walkthrough uses saved agent results. Version 1.1.0 connects the three agents to the editor for new scripts and adds a new Create screen.
 
 <details>
 <summary>Play the video here on GitHub</summary>
@@ -23,45 +25,92 @@ https://github.com/user-attachments/assets/275d36c0-b0fd-4072-9745-33594e4ec9f5
 
 </details>
 
-## Get started on Windows x64
+## Start locally
 
-Use Python 3.12, Node.js 22.12 or newer, npm and Chrome or Edge. In PowerShell from the project root run
+Use Windows x64 with Python 3.12, Node.js 22.12 or newer, npm and Chrome or Edge. Run these commands in PowerShell.
 
-    py -3.12 -m venv runtime
-    runtime\Scripts\python.exe -m pip install -r requirements.txt
-    npm.cmd ci
-    npm.cmd run build
-    runtime\Scripts\python.exe -m unittest test_studio test_hosted
+```powershell
+git clone https://github.com/Mr-Prashantydv/parentology-studio.git
+Set-Location parentology-studio
+py -3.12 -m venv runtime
+.\runtime\Scripts\python.exe -m pip install -r requirements.txt
+npm.cmd ci
+npm.cmd run build
+.\runtime\Scripts\python.exe server.py --studio-port --open
+```
 
-For a private hosted installation follow [the owner setup and HTTPS guide](HOSTING.md). Create the password in the host terminal. A fresh checkout contains no owner account, default password, sample recordings or provider logins. Keep the data directory private.
+Open [the local studio](http://127.0.0.1:17951/) if the browser does not open. The desktop app listens only on this computer. Keep its port private. Use [owner sign-in and HTTPS](HOSTING.md) for a server.
 
-For workstation use, start the loopback-only desktop editor with the following command.
+### First storyboard without accounts
 
-    runtime\Scripts\python.exe server.py --open
+1. Click **Try a sample** or paste the dialogue below. You can also import TXT, Markdown, SRT or VTT.
+2. Click **Review lines** to check the speakers. **Auto hook** suggests a short opening quote from the script and keeps the spoken lines in order.
+3. Click **Create storyboard**. Your work is saved locally. With a private portrait set installed, this action is under **Episode options**.
+4. Select each line in the editor, choose **Create → Import MP4** and attach a recording with sound. Adjust framing, captions and timing. Use **B-roll** to import your own cutaways.
+5. Choose **Export** and render a five-second test. Review the sound and text before exporting the full reel at 720p or 1080p.
 
-Do not proxy or share the desktop port. It is a local editing service without authentication.
+```text
+Vimal: Bachcha ro raha hai. ‘Chup ho jao’ ki jagah kya bolun?
 
-## Editing a reel
+Navnidhi: Kaho, ‘Main yahin hoon. Ek hug chahiye, ya bas paas baithun?’
+```
 
-Choose **New episode** and enter one turn per line. A short example follows.
+**What comes with the repository?** You get the editor, planning logic, renderers, sign-in service and tests. A clean checkout uses your own recordings. The presenters’ original photos, voice IDs, licensed footage, saved episodes, account settings and login sessions stay private. You can create a storyboard, edit imported footage and export a video without a model subscription.
 
-    Vimal: What should we do with our free afternoon?
-    Navnidhi: Pick a book together and read the first page.
+## How the automatic workflow works
 
-Create a storyboard, import matching speaker takes, then review the timeline. Optional actions can research the script, source cutaways and propose changes. Confirm the provider and potential cost before each external action. The export dialog starts with a short local preview. Check source permissions before publishing.
+With approved studio portraits installed, choose a look and click **Create reel**. Both hosts use the same setting. The private library has Daylight, Midnight, School mornings, After bedtime, Ask Parentology, Weekend parenting and Podcast studio. The app verifies both portrait files before offering a pair.
 
-The editor supports signed-in Codex and Claude CLI sessions. OpenAI and Anthropic API modes are separate options. The server account must have its own authorized credentials. HeyGen and Magnific integrations need compatible local setup. Keep provider credentials, client registrations, speaker presets and recordings outside version control.
+| Stage | What happens | What you can review |
+| --- | --- | --- |
+| Director | Identifies speakers and directions, preserves the dialogue and plans the episode | Script, speakers and opening |
+| Research | Flags claims, suggests hooks and matches cutaways to the saved library. Live research can check web sources and suggest news visuals | Sources, warnings and shot ideas |
+| Presenters | Reuses matching takes or waits for an upload or a separately approved HeyGen take | Speaker, wording, studio and expected length |
+| Creative | Plans caption groups, motion, framing and cutaways against the recording | Storyboard and editable timeline |
+| Editor | Renders locally with FFmpeg and a canvas overlay or Remotion, mixes audio and checks the exported reel | Vertical MP4, SRT subtitles and CSV shot list for the new workflow |
+
+Check claims and image rights before publishing. A source link does not grant permission to reuse news photos. The studio can search Wikimedia Commons for public-domain and CC0 files. Magnific search and stock licensing are separate approval steps.
+
+### Choose how the agents run
+
+Open **Settings**. **Check connections** reads sign-in status without sending your script. Use the official Codex or Claude Code command-line program on the computer running the studio. Sign in under the same Windows user that runs Parentology. Codex is the default. The app accepts ChatGPT sign-in for Codex and Claude.ai sign-in for Claude Code.
+
+| Planning option | Live model work |
+| --- | --- |
+| Local planning and saved sources | No model sessions. Turn off stock search and use existing recordings for an offline run |
+| Automatic edit with web research | Local Director and Creative with one approved web Research request |
+| Live Director, Research and Creative | Separate approval for each agent. Research is the web step |
+
+**Spending controls.** Subscription requests use your plan allowance and may incur extra charges if enabled on your account. The studio has no OpenAI or Anthropic API-key mode. It never automatically switches to another model or generates a fallback image. If an agent fails, review the error, choose local planning or explicitly switch and approve a different session. HeyGen and Magnific have their own accounts and costs. Keep provider credentials out of the repository.
+
+### Review and compare
+
+- Pause the preview and leave an edit note for the selected line. Review model-assisted changes before applying them.
+- **Insights → Compare openings** can make two versions from suitable saved takes and cutaways. The opening picture changes while sound and captions stay matched.
+- Enter reach, watch time, skip rate, saves and shares at 24 hours, 72 hours or seven days. The studio uses manually entered results. It does not publish posts or pull social analytics.
+- Back up the private `data` folder, including projects, media, exports and receipts. Check provider history before retrying an interrupted paid job.
+
+## Run the checks
+
+Run these from the repository root after the build. The browser check uses temporary test media and blocks provider calls.
+
+```powershell
+.\runtime\Scripts\python.exe -m unittest discover -p "test_*.py"
+node.exe --test src/signature/plan.test.mjs
+.\runtime\Scripts\python.exe check_composer.py
+```
+
+The historical agent experiments under the lab folders use separate fixtures. Their original private inputs are excluded. Tests that require those recordings and receipts are skipped on a clean checkout.
 
 ## Code map
 
-| Directory or file | Purpose |
+| Path | Responsibility |
 | --- | --- |
-| `server.py`, `media.py`, `src/` | Local editor, timeline, media handling and export |
-| `hosted.py`, `owner_auth.py`, `Caddyfile` | Private hosted service with password access and HTTPS proxy |
-| `director_lab/` | Script intake, agent handoffs and final validation |
-| `research_lab/` | Evidence checks, visual search and footage matching |
-| `creative_lab/` | Storyboard, pacing, captions, motion and visual revisions |
+| [src/Composer.jsx](src/Composer.jsx), [script_brief.py](script_brief.py) | Script input, speaker review, hook and look selection |
+| [production.py](production.py), [models.py](models.py) | Agent handoffs, sign-in checks, approvals and recovery |
+| [Director](director_lab/studio.py), [Research](research_lab/studio.py), [Creative](creative_lab/studio.py) | Planning, evidence and editing decisions |
+| [providers.py](providers.py), [studio_looks.py](studio_looks.py) | Media accounts, portrait verification and take reuse |
+| [src/signature](src/signature), [mixdown.py](mixdown.py), [reel_checks.py](reel_checks.py) | Captions, motion, sound and output checks |
+| [hosted.py](hosted.py), [owner_auth.py](owner_auth.py), [Caddyfile](Caddyfile) | Private owner sign-in and HTTPS |
 
-The agent labs include a specific evaluation workflow for Shared Parenting. Replaying those experiments requires the original private project, model receipts, research catalogues, optional vision tools and media. The public repository excludes those inputs. The core editor and service tests can run without them. Lab scripts for live provider tests are separate from the editor and require approval.
-
-Use the project as a private single-owner workspace. The sign-in service does not implement team access or public registration.
+This is a single-owner workspace. For a dedicated Windows VPS, follow the [hosting guide](HOSTING.md). Keep the service private and use your own provider logins.

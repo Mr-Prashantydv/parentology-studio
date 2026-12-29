@@ -1,0 +1,50 @@
+import React from 'react'
+import { Icon } from '@iconify/react/offline'
+import icreate from '@iconify-icons/solar/clapperboard-play-linear'
+import iprojects from '@iconify-icons/solar/folder-linear'
+import iavatars from '@iconify-icons/solar/users-group-two-rounded-linear'
+import isettings from '@iconify-icons/solar/settings-linear'
+import iscript from '@iconify-icons/solar/document-text-linear'
+import isample from '@iconify-icons/solar/stars-linear'
+import iclear from '@iconify-icons/solar/close-circle-linear'
+import ipaste from '@iconify-icons/solar/clipboard-paste-linear'
+import iimportFile from '@iconify-icons/solar/upload-minimalistic-linear'
+import iclock from '@iconify-icons/solar/clock-circle-linear'
+import idaylight from '@iconify-icons/solar/sun-linear'
+import imidnight from '@iconify-icons/solar/moon-stars-linear'
+import school from '@iconify-icons/solar/backpack-linear'
+import bedtime from '@iconify-icons/solar/book-linear'
+import ask from '@iconify-icons/solar/chat-round-like-linear'
+import weekend from '@iconify-icons/solar/leaf-linear'
+import podcast from '@iconify-icons/solar/microphone-linear'
+import iexpand from '@iconify-icons/solar/full-screen-linear'
+import iapprove from '@iconify-icons/solar/shield-check-linear'
+import iarrow from '@iconify-icons/solar/arrow-right-linear'
+import iadd from '@iconify-icons/solar/add-linear'
+import iplay from '@iconify-icons/solar/play-bold'
+import ispark from '@iconify-icons/solar/stars-bold'
+import iclose from '@iconify-icons/solar/close-linear'
+import icheck from '@iconify-icons/solar/check-circle-bold'
+import itune from '@iconify-icons/solar/tuning-2-linear'
+import ilogout from '@iconify-icons/solar/logout-2-linear'
+import isearch from '@iconify-icons/solar/magnifer-linear'
+import iquestion from '@iconify-icons/solar/question-circle-linear'
+import iarrowDown from '@iconify-icons/solar/alt-arrow-down-linear'
+import iweb from '@iconify-icons/solar/global-linear'
+import iphone from '@iconify-icons/solar/video-frame-play-vertical-linear'
+import ihook from '@iconify-icons/solar/bolt-linear'
+import ireview from '@iconify-icons/solar/eye-linear'
+import isound from '@iconify-icons/solar/soundwave-linear'
+import isave from '@iconify-icons/solar/diskette-linear'
+import iback from '@iconify-icons/solar/arrow-left-linear'
+import ihelp from '@iconify-icons/solar/book-minimalistic-linear'
+import iblank from '@iconify-icons/solar/video-library-linear'
+
+// Solar by 480 Design, CC BY 4.0. Bundle only icons this view uses.
+const icons = {
+  daylight: idaylight, midnight: imidnight, 'school-mornings': school, 'after-bedtime': bedtime,
+  'ask-parentology': ask, 'weekend-parenting': weekend, 'podcast-studio': podcast,
+  create: icreate, projects: iprojects, avatars: iavatars, settings: isettings, script: iscript, sample: isample, clear: iclear, paste: ipaste, importFile: iimportFile, clock: iclock, expand: iexpand, approve: iapprove, arrow: iarrow, add: iadd, play: iplay, spark: ispark, close: iclose, check: icheck, tune: itune, logout: ilogout, search: isearch, question: iquestion, arrowDown: iarrowDown, web: iweb, phone: iphone, hook: ihook, review: ireview, sound: isound, save: isave, back: iback, help: ihelp, blank: iblank}
+export default function I({name, ...props}) {
+  return <Icon icon={icons[name]} aria-hidden="true" {...props} />
+}

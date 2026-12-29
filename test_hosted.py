@@ -21,6 +21,9 @@ class Hosted(TestCase):
         work = TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
+        runs=patch.object(server.production,'RUNS',self.root/'runs')
+        runs.start()
+        self.addCleanup(runs.stop)
         for key in ('PROJECTS','MEDIA','EXPORTS','JOBS','DATA'):
             folder=self.root/key
             folder.mkdir()
@@ -63,7 +66,7 @@ class Hosted(TestCase):
         self.assertIn(self.client.get('/',base_url='https://wrong.test').status_code,(400,403))
         self.assertEqual(self.get('/').location,'/signin')
         for path in ('/api/state','/assets/app.js','/exports/0123456789abcdef.mp4','/media/V1.thumb.jpg',
-                     '/api/providers','/api/jobs/t','/register','/data/owner.sqlite3'):
+                     '/api/providers','/api/jobs/t','/api/productions/abc','/register','/data/owner.sqlite3'):
             self.assertEqual(self.get(path).status_code,401)
         self.assertEqual(self.get('/healthz').json,dict(status='ok'))
 
@@ -102,9 +105,15 @@ class Hosted(TestCase):
         self.assertEqual(self.login().status_code,303)
         csrf=self.get('/api/state').json['csrf']
         self.assertEqual(self.post('/api/signout','bad').status_code,403)
+        self.assertEqual(self.post('/api/productions','bad',{'script':'Demo'}).status_code,403)
+        self.assertEqual(self.post('/api/productions/abc/decision','bad',{'action':'approve'}).status_code,403)
         self.assertEqual(self.client.post('/api/save',base_url=ORIGIN,json={},
             headers={'Origin':'https://wrong.test','X-Studio':'1','X-Studio-CSRF':csrf}).status_code,403)
         self.assertEqual(self.post('/api/jobs',csrf,{'op':'research','provider':'codex'}).status_code,400)
+        for name in ('anthropic','openai'):
+            self.assertEqual(self.post('/api/jobs',csrf,dict(op='revise',provider=name,confirmed=True)).status_code,400)
+            self.assertEqual(self.post('/api/productions',csrf,dict(script='Vimal: Hi',provider=name)).status_code,400)
+        self.assertEqual(self.post('/api/jobs',csrf,dict(op='import',item={'source':'Generated'},confirmed=True)).status_code,400)
         self.assertEqual(self.post('/api/jobs',csrf,{'op':'authorize','confirmed':True}).status_code,400)
         p=dict(id='test',title='Test',turns=[dict(text='Hello',speaker='Vimal',speed=1,duration=4,cuts=[])])
         self.assertEqual(self.post('/api/save',csrf,p).status_code,200)

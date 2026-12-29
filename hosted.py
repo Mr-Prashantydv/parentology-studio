@@ -31,16 +31,31 @@ def application(owner, site):
     if not NODE.is_file():
         raise RuntimeError('Install Node.js on the host.')
     for file in ['dist/index.html','templates/signin.html','node_modules/ffmpeg-static/ffmpeg.exe',
-                 'node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe','src/render.jsx','render.cjs']:
+                 'node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe','src/render.jsx','render.cjs',
+                 'src/signature/fonts/anton.woff2','src/signature/fonts/fraunces.woff2',
+                 'src/signature/fonts/dm-sans.woff2','render_signature.mjs','export_notes.cjs',
+                 'src/signature/draw.mjs','studioLooks.json','studio_looks.py','script_brief.py']:
         if not (ROOT / file).is_file():
             raise RuntimeError('Missing service dependency '+file)
+    import re
+    assets = re.findall(r'(?:src|href)="/(assets/[^"]+)"', (ROOT/'dist/index.html').read_text(encoding='utf8'))
+    if not assets or not all((ROOT/'dist'/name).is_file() for name in assets):
+        raise RuntimeError('Rebuild the editor. Its compiled files are missing.')
     return create_app(owner, site)
 
 
 def main():
+    import models
+    models.limit_environment()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=['init','rotate','check','serve'])
+    parser.add_argument('operation', choices=['init','rotate','check','serve','connections','connect-heygen','connect-magnific'])
     args = parser.parse_args()
+    if args.operation=='connections':
+        from studio_setup import connections
+        return connections()
+    if args.operation.startswith('connect-'):
+        from studio_setup import sign_in
+        return sign_in(args.operation.split('-',1)[1])
     account = Owner(ROOT / 'data' / 'owner.sqlite3')
     if args.operation in ('init','rotate'):
         return configure(account, args.operation=='rotate')
@@ -53,7 +68,11 @@ def main():
             if client.get(path,base_url=url).status_code != expected:
                 raise RuntimeError('Access check failed for '+path)
         print('Owner and application checks passed. Public DNS and TLS have not been tested.')
+        from studio_setup import media_inventory
+        media_inventory()
         return
+    from server import pipeline
+    pipeline.recover()
     serve(app, host='127.0.0.1', port=PORT, threads=8, trusted_proxy='127.0.0.1',
           trusted_proxy_headers={'x-forwarded-proto'}, clear_untrusted_proxy_headers=True,
           max_request_body_size=360*1024**2, channel_timeout=180)

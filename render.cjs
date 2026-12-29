@@ -11,5 +11,9 @@ const fs=require('fs'), path=require('path')
  let last=0; const start=Math.min(Number(frame||0),Math.max(0,composition.durationInFrames-150)); const range=quality==="test"?{frameRange:[start,Math.min(start+149,composition.durationInFrames-1)]}:{}
  await renderMedia({...config,...range,composition,codec:'h264',audioCodec:'aac',pixelFormat:'yuv420p',outputLocation:path.resolve('data/exports/'+id+'.mp4'),scale:quality==='1080'?1:2/3,crf:19,concurrency:4,
  onProgress:({progress})=>{const n=Math.floor(progress*100);if(n>last){last=n;console.log(n)}}})
+ if(inputProps.p.editStyle==='signature') {
+   const [first,last]=range.frameRange||[0,composition.durationInFrames-1]
+   await require('./export_notes.cjs')(inputProps.p,path.resolve('data/exports/'+id),first,last+1)
+ }
 })().catch(e=>{console.error(String(e).replaceAll(process.env.PARENTOLOGY_RENDER_URL||'http://127.0.0.1:','[media]/'));process.exit(1)})
 

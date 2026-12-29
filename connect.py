@@ -6,9 +6,10 @@ from urllib.request import urlopen, Request
 from vault import load,save
 from mcp import UA,TOKEN_URLS
 
-def authorize(provider,update):
+def authorize(provider,update,*,client=None):
     if provider not in TOKEN_URLS:raise ValueError('Unknown media service.')
-    client=load(provider+'.client')
+    first_setup=client is not None
+    if not first_setup:client=load(provider+'.client')
     redirect='http://127.0.0.1/callback'
     if redirect not in client['redirect_uris']:raise ValueError('Local callback unavailable.')
     verifier=secrets.token_urlsafe(64)
@@ -42,5 +43,6 @@ def authorize(provider,update):
     with urlopen(Request(TOKEN_URLS[provider],data=body,headers=UA),timeout=40) as response:data=json.load(response)
     if not data.get('access_token'):raise ValueError('Access was not granted.')
     data['_exp']=time.time()+data.get('expires_in',3600)
+    if first_setup:save(provider+'.client',{k:client[k] for k in ('client_id','scope','redirect_uris')})
     save(provider+'.tokens',data)
     return 'Signed in'

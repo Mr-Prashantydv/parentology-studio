@@ -1,10 +1,12 @@
 """Offline continuity, coverage, provider isolation and visual review checks."""
-from unittest import TestCase
+from unittest import TestCase, skipUnless
+from .episode import SOURCE as SAVED_EPISODE
 from unittest.mock import patch
 from copy import deepcopy
 from .full import source,continuation,DEST,read,fingerprint
 
 
+@skipUnless((SAVED_EPISODE/'handoff.json').is_file(), 'Needs private Shared Parenting handoff and receipts')
 class CompletePreview(TestCase):
     @classmethod
     def setUpClass(cls):

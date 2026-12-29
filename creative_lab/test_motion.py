@@ -1,10 +1,12 @@
 """Offline motion tests. All decisions and media are read locally."""
 from copy import deepcopy
-from unittest import TestCase
+from unittest import TestCase, skipUnless
+from .episode import SOURCE as SAVED_EPISODE
 from unittest.mock import patch
 from .motion import prepare_motion,offline,assemble,DEST,read,fingerprint,session,build,STOP
 
 
+@skipUnless((SAVED_EPISODE/'handoff.json').is_file(), 'Needs private Shared Parenting handoff and receipts')
 class MotionPass(TestCase):
     @classmethod
     def setUpClass(cls):

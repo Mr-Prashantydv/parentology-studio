@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import sleep
 import json, os, subprocess as sp, uuid, re, math, array, shutil
 
 ROOT=Path(__file__).resolve().parent
@@ -18,8 +19,19 @@ def uid():return uuid.uuid4().hex[:16]
 def read(f):return json.loads(f.read_text(encoding='utf-8-sig'))
 def write(f,d):
     tmp=f.with_suffix('.'+uid()+'.tmp')
-    tmp.write_text(json.dumps(d,ensure_ascii=False),encoding='utf-8')
-    tmp.replace(f)
+    try:
+        tmp.write_text(json.dumps(d,ensure_ascii=False),encoding='utf-8')
+        # On Windows an open reader can briefly block atomic replacement.
+        # Keep the same snapshot. Only repeat the local rename, never a job.
+        for delay in (.01,.02,.04,.08,.16,.32,None):
+            try:
+                tmp.replace(f)
+                return
+            except PermissionError:
+                if delay is None:raise
+                sleep(delay)
+    finally:
+        tmp.unlink(missing_ok=True)
 def check(ok,msg):
     if not ok:raise ValueError(msg)
 def ff(args):
@@ -29,13 +41,14 @@ def probe(path):
 def describe(path,voice=False):
     meta=probe(path)
     check(any(s['codec_type']=='video' for s in meta['streams']),'Choose a video or image.')
+    v=next(s for s in meta['streams'] if s['codec_type']=='video')
     image=path.suffix in ['.jpg','.jpeg','.webp','.png']
     duration=4 if image else float(meta['format']['duration'])
     check(.1<duration<=900,'Choose a clip under 15 minutes.')
     thumb=path.with_suffix('.thumb.jpg')
     if not thumb.exists():
         ff(['-ss',str(min(.45,duration/2) if not image else 0),'-i',path,'-frames:v','1','-vf','scale=270:480:force_original_aspect_ratio=increase,crop=270:480',thumb])
-    r=dict(file=path.name,thumb=thumb.name,duration=duration,kind='image' if image else 'video')
+    r=dict(file=path.name,thumb=thumb.name,duration=duration,width=v['width'],height=v['height'],kind='image' if image else 'video')
     if voice:
         check(not image and any(s['codec_type']=='audio' for s in meta['streams']),'Speaker clips need video and audio.')
         a=array.array('h',ff(['-i',path,'-vn','-ac','1','-ar','4000','-f','s16le','-']))

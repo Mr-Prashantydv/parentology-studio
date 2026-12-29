@@ -1,0 +1,55 @@
+.maker{display:flex;flex-direction:column;gap:14px}
+.maker p,.maker h3{margin:0;line-height:1.55}
+.maker .lead{font-size:19px;font-weight:800;color:#153e35}
+.maker label:not(.btn){display:flex;gap:8px;flex-direction:column;font-weight:700}
+.maker label.discover{align-items:center;flex-direction:row;font-weight:550}
+.maker .discover input{width:auto;accent-color:var(--orange)}
+.maker select{font-size:14px;min-height:42px;padding-inline:12px;background:white}
+.maker .permit{display:grid;gap:12px}
+.maker .permit h3{font-size:16px}
+.maker .permit blockquote{margin:0;max-height:155px;overflow:auto;padding:12px;background:#f8f4ed;border-radius:9px}
+.maker .meter{background:#e7eee8;height:6px;overflow:hidden;border-radius:4px}
+.maker .meter i{background:#26785f;display:block;height:100%;transition:width .3s}
+.maker .spin{animation:rotate 1s linear infinite}
+.maker .cutPreview{background:#11332b;height:min(46vh,520px);max-width:100%;align-self:center;aspect-ratio:9/16;border-radius:15px}
+.maker [role=alert],.reviewFlag b{color:#b0361b}
+.maker .primary,.newActions .primary{min-height:42px}
+header .autoReel{color:#164e41}
+.newActions{flex-wrap:wrap}
+@media(max-width:1040px){.autoReel span{display:none}}
+@media(max-width:590px){.newActions small{display:none}.newActions .btn,.newActions .primary{font-size:12px;padding-inline:10px}header .autoReel{padding:7px}}
+@media(prefers-reduced-motion:reduce){.maker .spin,.maker .meter i{animation:none;transition:none}}
+
+main.legacy{display:block;max-width:480px;margin:16vh auto 0;padding:32px;background:white;border-radius:18px;height:auto;line-height:1.5}
+main.legacy a{display:inline-flex;text-decoration:none;margin-top:10px}
+
+.newReel{display:grid;gap:14px}
+.newReel textarea{font-size:15px;line-height:1.55;padding:14px;margin:0}
+.newReel p,.newReel label{margin:0;line-height:1.5}
+.newReel details,.maker .more{border-block:1px solid #e0e6df;padding:12px 0}
+.newReel summary,.maker summary{cursor:pointer;font-weight:700;color:#164e41}
+.newReel label,.maker .more label{display:block;margin:10px 0}
+.newReel input[type=checkbox]{width:auto;accent-color:#164e41}
+.newReel label select{margin-left:8px}
+.newReel .primary{height:48px}
+.newReel small{line-height:1.5;text-align:center}
+.maker a:not(.btn){font-size:14px;text-decoration:underline;color:#164e41}
+
+.files{font-size:13px;padding:8px 14px}.files a{color:#164e41}
+.openingSwitch{display:flex;gap:3px;background:#f1f3f0;border-radius:12px;padding:4px}
+.openingSwitch button{flex:1;min-height:36px;color:#42544f}
+.openingSwitch button[aria-pressed=true]{background:#164e41;color:#fff}
+.outputActions{flex-wrap:wrap}
+.insights .full{margin-top:0;white-space:normal}
+.insights label{display:grid;gap:5px;min-width:0;margin:10px 0;font-size:12px}
+.insights select,.insights input{width:100%;min-width:0;min-height:37px;font-size:13px}
+.insights .resultFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.resultFields label{margin:0}
+.resultFields label:first-child{grid-column:span 2}
+.insights table{width:100%;font-size:12px;font-variant-numeric:tabular-nums;border-collapse:collapse;margin-top:16px}
+.insights th,.insights td{text-align:right;padding:6px 3px;overflow-wrap:anywhere;border-bottom:var(--line)}
+.insights th:first-child{text-align:left;width:36%}
+.insights thead{color:#164e41}
+.insights tbody th{color:#656568;font-weight:550}
+.insights details{border-top:var(--line);padding:13px 0}
+.insights summary{cursor:pointer;color:#164e41;font-weight:700}

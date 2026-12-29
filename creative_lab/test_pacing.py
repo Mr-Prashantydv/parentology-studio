@@ -1,12 +1,14 @@
 """Exercise the revised prompt and plan using the two immutable, previously approved receipts only."""
 from copy import deepcopy
-from unittest import TestCase
+from unittest import TestCase, skipUnless
+from .episode import SOURCE as SAVED_EPISODE
 from unittest.mock import patch
 from . import pacing
 from .episode import read,OUT,prepare
 from .session import replay,prompt_for
 
 
+@skipUnless((SAVED_EPISODE/'handoff.json').is_file(), 'Needs private Shared Parenting handoff and receipts')
 class PacingRevision(TestCase):
     @classmethod
     def setUpClass(cls):

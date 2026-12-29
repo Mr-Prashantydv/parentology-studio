@@ -3,7 +3,8 @@ import copy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest import TestCase
+from unittest import TestCase, skipUnless
+from .episode import SOURCE as SAVED_EPISODE
 from unittest.mock import patch
 from . import session,run
 from .episode import prepare,read_evidence,read,OUT
@@ -11,6 +12,7 @@ from .planner import return_to_director,validate_plan
 from .report import check_media
 
 
+@skipUnless((SAVED_EPISODE/'handoff.json').is_file(), 'Needs private Shared Parenting handoff and receipts')
 class CreativeTests(TestCase):
     @classmethod
     def setUpClass(cls):

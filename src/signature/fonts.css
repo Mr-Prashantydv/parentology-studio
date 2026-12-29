@@ -1,0 +1,17 @@
+/* Locally bundled subsets with SIL Open Font Licenses in ./fonts. */
+@font-face {
+  font-family: ReelDisplay;
+  src: url('./fonts/anton.woff2') format('woff2');
+  font-weight: 400;
+}
+@font-face {
+  font-family: ReelSans;
+  src: url('./fonts/dm-sans.woff2') format('woff2');
+  font-weight: 800;
+}
+@font-face {
+  font-family: ReelStory;
+  src: url('./fonts/fraunces.woff2') format('woff2');
+  font-weight: 900;
+  font-style: italic;
+}
