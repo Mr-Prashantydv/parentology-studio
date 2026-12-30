@@ -14,10 +14,11 @@ module.exports = async function notes(p,path,start,stop){
   const {pictureSegments,sceneLabel}=await import('./src/signature/picture.mjs')
   const captions=[], shots=[['Start','End','Presenter','Picture','Stock ID','Source in (s)','Playback rate']]
   let offset=0
-  for (const t of p.turns) {
+  const {withVideoHook}=await import('./src/signature/videoHook.mjs')
+  for (const t of withVideoHook(p).turns) {
     const frames=Math.max(1,Math.round(t.duration*30/t.speed))
     const frame=s=>Math.min(frames,Math.round(30*s/t.speed))
-    const groups=captionGroups(t,t.words||[],p.style)
+    const groups=t.videoIntro?[]:captionGroups(t,t.words||[],p.style)
     for(const [i,group] of groups.entries()) {
       const a=Math.max(start,offset+frame(group.start)),b=Math.min(stop,offset+frame(groups[i+1]?.start??t.duration))
       if(b<=a)continue
@@ -28,7 +29,7 @@ module.exports = async function notes(p,path,start,stop){
       const a=Math.max(start,offset+first),b=Math.min(stop,offset+last)
       if(b<=a)continue
       const rate=c?(c.rate||1):t.speed
-      const trim=(c?c.inPoint||0:first*t.speed/30)+(a-offset-first)*rate/30
+      const trim=(c?c.inPoint||0:first*t.speed/30)+(a-offset-first)*rate/30+(c?.videoHook?p.videoHook.start/30:0)
       const picture=scene?'Illustration · '+sceneLabel(scene):c?.title||c?.text||(p.narrationOnly?'Motion graphics':t.speaker)
       shots.push([stamp(a-start),stamp(b-start),t.speaker,picture,c?.stockId||'',trim.toFixed(3),rate])
     }

@@ -2,6 +2,7 @@ import React,{useState,useRef} from 'react'
 import {X,Plus,ChevronDown,Check,Play,Pause,SkipBack,SkipForward,Minus,AudioLines,Film,Clock,Trash2,Download,Carrot,Droplets} from 'lucide-react'
 import {portraitFile} from './studioPortrait'
 import {layout,length,fps,phrases,playbackCuts} from './Reel'
+import {introFrames,withCover} from './signature/videoHook.mjs'
 import {pictureSegments,sceneLabel} from './signature/picture.mjs'
 export const id=()=>crypto.randomUUID().replaceAll('-','').slice(0,16)
 export const src='/media/'
@@ -54,12 +55,13 @@ function PictureTrack({t,narrationOnly}){
 }
 export function Timeline({p,frame,seek,play,playing,back,next}){
  const [zoom,Z]=useState(1),ref=useRef()
- const total=length(p),turns=layout(p),pct=n=>100*n/total+'%',pos=e=>{const r=ref.current.getBoundingClientRect();seek(Math.floor((e.clientX-r.left)/r.width*total))}
+ const total=length(p),turns=layout(withCover(p)),pct=n=>100*n/total+'%',pos=e=>{const r=ref.current.getBoundingClientRect();seek(Math.floor((e.clientX-r.left)/r.width*total))}
  const step=[1,2,5,10,15,30,60,120,300,600].find(v=>v*30>=total/(Math.min(12,window.innerWidth/72)*zoom))||1800
  return <div className="timeline"><div className="row transport"><b>Timeline</b><div className="row playback"><button aria-label="Previous turn" onClick={back}><SkipBack/></button><button aria-label={playing?'Pause':'Play'} className="play" onClick={play}>{playing?<Pause/>:<Play/>}</button><button aria-label="Next turn" onClick={next}><SkipForward/></button><span>{stamp(frame)} <small>/ {stamp(total)}</small></span></div>
  <div className="row zoom"><button aria-label="Zoom out" onClick={()=>Z(Math.max(1,zoom-.5))}><Minus/></button><input type="range" min="1" max="5" step=".5" value={zoom} onChange={e=>Z(+e.target.value)}/><button aria-label="Zoom in" onClick={()=>Z(Math.min(5,zoom+.5))}><Plus/></button></div></div>
  <div className="tracks"><div className="trackIcons"><Film/><AudioLines/></div><div className="tScroll"><div ref={ref} className="track" style={{width:100*zoom+'%'}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);pos(e)}} onPointerMove={e=>{if(e.buttons===1)pos(e)}}>
  <div className="ruler">{Array.from({length:Math.ceil((total*.966)/(step*30))},(_,i)=><small key={i} style={{left:pct(i*step*30)}}>{time(i*step*30)}</small>)}</div>
+ {introFrames(p)>0&&<><div className="strip" style={{left:0,width:pct(introFrames(p)),backgroundImage:'url('+src+p.videoHook.thumb+')'}}><span>Video hook</span></div><div className="wave" style={{left:0,width:pct(introFrames(p))}}><small>Clip audio</small></div></>}
  {turns.map(t=><React.Fragment key={t.id}><div className="strip" style={{left:pct(t.from),width:pct(t.frames),backgroundImage:p.narrationOnly?'linear-gradient(120deg,#146e72,#17344c)':'url('+src+(t.thumb||portraitFile(p.studioLook,t.speaker))+')'}}><span>{t.speaker}</span>
  <PictureTrack t={t} narrationOnly={p.narrationOnly}/></div>
  <div className={'wave '+(t.index%2?'blue':'')} style={{left:pct(t.from),width:pct(t.frames)}}>{t.wave?<svg width="100%" height="100%" preserveAspectRatio="none" viewBox={'0 0 '+t.wave.length+' 100'}><path d={t.wave.map((v,i)=>'M'+i+' '+(50-v/2)+'v'+v).join(' ')} stroke="currentColor" strokeWidth=".72"/></svg>:<small>Awaiting voice</small>}</div></React.Fragment>)}

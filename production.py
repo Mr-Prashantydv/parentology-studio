@@ -8,6 +8,7 @@ from copy import deepcopy
 
 from media import DATA, PROJECTS, MEDIA, EXPORTS, check, read, write, uid, validate, describe, probe, ff
 import models
+import video_hooks
 import providers
 import voiceover
 import local_speech
@@ -105,6 +106,9 @@ def new_project(data):
     if studio:
         studio_looks.apply_look(p,data['studioLook'])
     if studio or recordings or narration:pick_hook(p,data.get('hook','auto'))
+    if data.get('videoHook') is not None:
+        p['videoHook']=data['videoHook']
+        if video_hooks.intro_frames(p):p.pop('openingHook',None)
     if narration:
         p['narrationOnly']=True
         for turn in turns:turn['speed']=1
@@ -318,6 +322,7 @@ class Production:
             else:
                 p=new_project(d)
             if compare:
+                check(not p.get('videoHook'),'Remove the video hook before comparing presenter openings.')
                 check(all(t.get('file') and not t.get('voiceOnly') for t in p['turns']),
                       'Both openings need saved presenter recordings. No generation was requested.')
                 p['title']=p['title'].removesuffix(' · New cut').removesuffix(' · Openings')[:76]+' · Openings'
@@ -332,7 +337,7 @@ class Production:
                 r['studioLook']=p['studioLook']
             if p.get('studioLook') or narration:
                 r['webResearch']=web
-                r['autoHook']=not d.get('project') and d.get('hook','auto')=='auto'
+                r['autoHook']=not d.get('project') and d.get('hook','auto')=='auto' and not video_hooks.intro_frames(p)
                 if auto and web and not compare:r['localStages'].remove('research')
             note=str(d.get('note','')).strip()
             if note:
@@ -605,6 +610,7 @@ class Production:
                 info=probe(path)
                 video=next(s for s in info['streams'] if s['codec_type']=='video')
                 expected=sum(math.floor(30*t['duration']/t['speed']+.5) for t in p['turns'])/30
+                expected+=video_hooks.intro_frames(p)/30
                 if r['quality']=='test':expected=min(5,expected)
                 check(abs(float(info['format']['duration'])-expected)<.25,'Unexpected video duration.')
                 check(video['width']*16==video['height']*9,'Expected a vertical video.')

@@ -5,12 +5,13 @@ import {Overlay} from './signature/Overlay'
 import {clamp,framing as crop,hostCamera} from './signature/plan.mjs'
 import {AbsoluteFill, Sequence, OffthreadVideo, Img, Audio, useCurrentFrame, interpolate} from 'remotion'
 import {paintNarration} from './signature/narration.mjs'
+import {introFrames,withCover} from './signature/videoHook.mjs'
 import '@fontsource-variable/manrope'
 import '@fontsource/noto-sans-devanagari/800.css'
 
 export const fps=30
 export function layout(p){
- let end=0
+ let end=introFrames(p)
  return p.turns.map((turn,index)=>{
    const from=end, frames=Math.max(1,Math.round(fps*turn.duration/turn.speed))
    end+=frames
@@ -69,7 +70,7 @@ function Cut({cut,url,speed,framing,trim,signature,motion,narration}){
  if(cut.kind==='text')return <div style={{background:'#fff9ed',padding:'34px 48px',lineHeight:1.25,fontSize:61,fontWeight:800,color:'#211e1a',margin:'170px 65px 0',borderLeft:'16px solid #fa623f',borderRadius:25,transform:'translateY('+interpolate(f,[0,7],[26,0],{extrapolateRight:'clamp'})+'px)',overflowWrap:'anywhere'}}>{cut.text}</div>
  if(signature){
    const progress=clamp(f*speed/(fps*cut.duration))
-   const push=motion?(cut.kind==='image' ? .093 : .038)*progress:0
+   const push=motion&&!cut.videoHook?(cut.kind==='image' ? .093 : .038)*progress:0
    const style={...crop(cut,(cut.zoom||1)+push),filter:'contrast(1.045) saturate(1.035)'}
    if(cut.kind==='image')return <Img style={style} src={url+cut.file}/>
    const start=Math.max(0,Math.round((cut.inPoint||0)*fps))
@@ -123,7 +124,9 @@ function Speaker({t,url,p,frames}){
  </AbsoluteFill>
 }
 export function Reel({p,url}){
- const turns=React.useMemo(()=>layout(p),[p.turns])
- return <AbsoluteFill>{turns.map(t=><Sequence from={t.from} durationInFrames={t.frames} key={t.id} premountFor={15}><Speaker t={t} p={p} url={url} frames={turns.at(-1).end}/></Sequence>)}</AbsoluteFill>
+ const turns=React.useMemo(()=>layout(withCover(p)),[p.turns,p.videoHook])
+ return <AbsoluteFill>
+ {introFrames(p)>0&&<Sequence from={0} durationInFrames={introFrames(p)}><OffthreadVideo pauseWhenBuffering src={url+p.videoHook.file} style={cover}/></Sequence>}
+ {turns.map(t=><Sequence from={t.from} durationInFrames={t.frames} key={t.id} premountFor={15}><Speaker t={t} p={p} url={url} frames={turns.at(-1).end}/></Sequence>)}</AbsoluteFill>
 }
 

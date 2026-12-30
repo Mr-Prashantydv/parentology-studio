@@ -11,6 +11,7 @@ import './maker.css'
 import Composer from './Composer'
 import ModelPicker from './ModelPicker'
 import VideoStorage from './VideoStorage'
+import VideoHook from './VideoHook'
 import {lookNames} from './studioPortrait'
 const tools=[['Script',FileText],['Research',Search],['B-roll',Images],['Captions',Captions],['Insights',ChartNoAxesCombined]]
 let csrf=''
@@ -195,7 +196,7 @@ function Studio({state}){
  const settings=<button className="ghost" onClick={()=>open('Models')}><Settings2/>{labels[provider]}</button>
  const card=(x,i)=><div key={i}><button className="asset" key={i} onClick={()=>x.file?addCut(x):importItem(x)}><img src={x.file?src+x.thumb:x.preview} alt="" loading="lazy"/><span>{x.title}</span><small>{x.source} {x.cost!=null?String(x.cost)+' cr':''}</small></button>{x.link&&<a href={x.link} target="_blank" rel="noreferrer">Source ↗</a>}</div>
  const missing=p.turns.filter(x=>!x.file)
- const compareReason=run?'Finish the current reel first.':!p.id||p.turns.some(x=>!x.file||x.voiceOnly)?
+ const compareReason=p.videoHook?'Remove the video hook before comparing openings.':run?'Finish the current reel first.':!p.id||p.turns.some(x=>!x.file||x.voiceOnly)?
   'Attach a presenter recording to each turn first.':saved!==savedText?'Save the latest edit before comparing.':''
  function remake(){
   stop();queue.current.then(()=>location.assign('/?remake='+encodeURIComponent(p.id)))
@@ -217,6 +218,7 @@ function Studio({state}){
  {p.research&&<><h3>Brief</h3><p>{String(p.research.summary)}</p> {p.research.flags?.map(f=><section className="reviewFlag" key={f.turn}><b>Check turn {f.turn}</b><p>{f.reason}</p></section>)}{p.research.sources.map((x,i)=><section key={i}><a href={x.url} target="_blank" rel="noreferrer">{String(x.title)} ↗</a><p>{String(x.finding)}</p>{x.visualUrl&&/^https:\/\//.test(x.visualUrl)&&<><a target="_blank" rel="noreferrer" href={x.visualUrl}>Review image source ↗</a><p>{x.rights||'Check usage rights before publishing.'}</p></>}</section>)}<h3>Shot plan</h3><button className="btn" onClick={()=>{const plan=placeCuts(p,lib);if(plan.count)patch({turns:plan.turns});else E('No new matching local clips. Search each suggested shot below.')}}>Insert matching local footage</button>{Array.isArray(p.research.shots)&&p.research.shots.map((x,i)=>{const s=turns[x.turn-1];if(!s)return null
  const jump=()=>seek(s.from+Math.round(Math.min(s.duration-.2,Math.max(0,+x.at||0))*fps/s.speed))
  return <section key={i}><b>{x.turn} · {String(x.query)}</b><p>{String(x.explanation)}</p><div className="row"><button className="btn" onClick={()=>{jump();Q(String(x.query));A('B-roll');H('');R([]);job({op:'commons',query:String(x.query)},null,items=>{R(items);H(items.length?'Select a public-domain image or try Magnific.':'No Commons result. Try Magnific stock.')})}}>Find footage</button><button className="btn" onClick={()=>{jump();T(String(x.explanation).slice(0,90));J('Edit')}}>Use text</button></div></section>})}</>}</>}
+ {panel==='B-roll'&&p.editStyle==='signature'&&<button className="btn vhEntry" onClick={()=>open('Video hook')}><Film/>Video hook<small>{p.videoHook?'Review':'Add'}</small><ArrowRight/></button>}
  {panel==='B-roll'&&<><h3>Find a visual</h3><input placeholder="Father reading with daughter" value={query} onChange={e=>{Q(e.target.value);R([]);H("")}}/><div className="stack">{[['commons','Search Commons'],['magnific','Magnific stock']].map(([op,title],i)=><button className="btn" disabled={!query.trim()} key={op} onClick={()=>search(op)}>{i+1}. {title}<ArrowRight/></button>)}</div>
  <p>{report||'Try Commons or Magnific, or import your own footage. Check usage rights before publishing.'}</p><div className="assets">{results.map(card)}</div><div className="row"><h3>Library</h3>{upload('asset','Import')}</div><p>Click to insert at {stamp(frame)}. Overlapping cuts are replaced.</p><div className="assets">{lib.map(card)}</div></>}
  {panel==='Captions'&&<><h3>Caption style</h3>{['Highlight','Punchy','Clean','Off'].map(s=><button className={'style '+(s===p.style?'chosen':'')} key={s} onClick={()=>patch({style:s})}>{s}<span style={{fontSize:s==='Punchy'?24:19}}>Time <strong style={{color:s==='Clean'?'white':p.accent}}>{s==='Off'?'—':'together'}</strong></span></button>)}<h3>Word highlight</h3><div className="colors">{['#ffcb50','#b0fa71','#78e6ff','#ff987c','#ffffff'].map(c=><button aria-label={c} key={c} style={{background:c}} onClick={()=>patch({accent:c,palette:undefined})}>{p.accent===c&&<Check/>}</button>)}</div><p>HeyGen timestamps follow the narration. Imported clips and storyboards use estimated word timing.</p>{p.editStyle==='signature'&&<label>Sound effects on export <select value={p.sound||'soft'} onChange={e=>patch({sound:e.target.value})}><option value="none">Off</option><option value="soft">Subtle</option><option value="bold">Bold</option></select></label>}</>}
@@ -239,6 +241,7 @@ function Studio({state}){
  <hr/>{feedback}</>:<>{feedback}<hr/>{settings}{!p.notes.length&&<p>Pause at any moment and leave a note. Ask the selected model to suggest a revision, then review it before applying.</p>}{p.notes.map(n=>{const s=turns.find(x=>x.id===n.turn);if(!s)return null;const f=s.from+Math.round(n.at*fps/s.speed);return <section className="note" key={n.id}><button className="link" onClick={()=>seek(f)}><Clock/>{stamp(f)} · {s.speaker}</button><p>{n.text}</p><div className="row"><button className="btn" onClick={()=>propose(n)}>Suggest edit</button><button onClick={()=>patch({notes:p.notes.map(x=>x.id===n.id?{...x,done:!n.done}:x)})}>{n.done?'Reopen':'Resolve'}</button></div></section>})}</>}</div></aside></main>
  <Timeline p={p} frame={frame} seek={seek} play={()=>player.current.toggle()} playing={playing} back={()=>seek(frame-t.from>10?t.from:turns[t.index-1]?.from||0)} next={()=>seek(t.end)}/></div>
  {modal&&<Modal title={modal} close={()=>M('')}>
+ {modal==='Video hook'&&<VideoHook api={api} script={p.turns.map(x=>x.speaker+': '+x.text).join('\n\n')} host="Both" current={p.videoHook} onSelect={v=>{patch({videoHook:v,...(v?.mode==='intro'?{openingHook:undefined}:{})});M('');seek(0)}}/>}
 
  {modal==='Make reel'&&<MakeReel api={api} source={source} provider={provider} model={model} onRun={track} initial={run} onFinish={finish} close={()=>M('')}/>}
  {modal==='Compare openings'&&<div className="maker"><OutputReview outputs={reviewOutputs}/></div>}

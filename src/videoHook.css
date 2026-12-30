@@ -1,0 +1,34 @@
+.composer button.vhEntry,.vhEntry.btn{display:flex;gap:10px;align-items:center;width:100%;padding:11px 14px;margin-bottom:12px;border:1px solid #dadbd4;background:white;color:#343830;border-radius:12px;font-size:14px;font-weight:650}
+.composer button.vhEntry:hover,.composer button.vhEntry[data-active=true]{border-color:#ce6036;color:#ae3811;background:#fff9f5}
+.vhEntry small{margin-left:auto;font-weight:500;font-size:12px;color:#696c63}
+.vhEntry img{width:25px;height:32px;object-fit:cover;border-radius:5px}
+.vhEntry svg,.vhPanel svg{width:18px;height:18px;flex:none}
+div.vhPanel{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);font-size:14px;line-height:1.4;color:#262821;text-align:left}
+div.vhPanel p{margin:0;font:inherit;color:#64665d;overflow-wrap:anywhere}
+div.vhPanel p[role=alert]{color:#a52d13}
+div.vhPanel label{display:block;font-size:14px;font-weight:600;color:inherit}
+div.vhPanel input:not([type=checkbox]),div.vhPanel select{display:block;width:100%;min-width:0;margin:6px 0 0;accent-color:#d73f13}
+div.vhPanel input:not([type=range]):not([type=checkbox]),div.vhPanel select{border:1px solid #d6d8ce;border-radius:10px;background:#fff;padding:11px;font:inherit;font-weight:400;color:inherit}
+div.vhPanel input[type=range]{height:20px;padding:0;cursor:pointer}
+div.vhPanel label.vhCheck{display:flex;gap:10px;align-items:flex-start;font-weight:500;cursor:pointer}
+.vhCheck input{width:17px;height:17px;accent-color:#d73f13;margin:2px 0 0;flex:none}
+.vhPanel output{float:right;font-variant-numeric:tabular-nums}
+.vhRow{display:flex;gap:8px}
+div.vhPanel button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d6d8ce;border-radius:10px;min-height:44px;padding:10px;flex:1;cursor:pointer;background:#fff;color:inherit;font:inherit;font-weight:650}
+div.vhPanel button:hover,div.vhPanel button[aria-pressed=true]{border-color:#e56237;background:#fff6ef;color:#a83311}
+div.vhPanel button.vhPrimary{flex:1.45;background:#ce3e14;color:#fff;border-color:transparent}
+div.vhPanel button.vhPrimary:hover{background:#b13510}
+div.vhPanel button:disabled{opacity:.55;cursor:default}
+.vhReview{display:grid;grid-template-columns:1fr 1.2fr;gap:14px;align-items:center}
+.vhPlayer{position:relative}
+.vhPlayer video,video.vhSaved{display:block;width:100%;aspect-ratio:9/16;max-height:31vh;background:#181a17;border-radius:12px;margin:auto;cursor:pointer;object-fit:contain}
+video.vhSaved{max-height:44vh}
+div.vhPanel .vhPlayer button{position:absolute;bottom:6px;left:5%;width:90%;color:white;background:#171a18df;font-size:12px;padding:7px 2px;min-height:35px;border-color:transparent}
+.vhChoices,.vhWait{display:grid;gap:8px}
+div.vhPanel .vhChoices button{align-items:flex-start;flex-direction:column;padding:8px 11px;gap:0}
+.vhChoices small{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.vhWait{padding:26px 0;text-align:center;justify-items:center}
+.vhWait svg{width:30px;height:30px;animation:vhTurn 1.3s linear infinite;color:#ce3e14}
+@keyframes vhTurn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.vhWait svg{animation:none}}
+@media(max-width:420px){div.vhPanel button{font-size:13px;padding:8px 5px}.vhReview{gap:9px}.vhPanel .vhPlayer svg{display:none}}

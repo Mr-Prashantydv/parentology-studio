@@ -3,6 +3,8 @@ import {labels, savedProvider} from './tools'
 import MakeReel from './MakeReel'
 import ModelPicker from './ModelPicker'
 import VideoStorage from './VideoStorage'
+import VideoHook from './VideoHook'
+import {Film} from 'lucide-react'
 import I from './StudioIcon'
 import {lookNames, presenters, portrait} from './studioPortrait'
 import {usePageMotion, useLookChange} from './studioMotion'
@@ -199,6 +201,7 @@ export default function Composer({state,api}){
  const look=available.includes(selection)?selection:available[0]
  const parent=state.projects.find(p=>p.id===new URLSearchParams(location.search).get('remake'))
  const [narration,chooseVoice]=useState(()=>!!parent?.narrationOnly)
+ const [videoHook,setVideoHook]=useState(()=>parent?.videoHook||null)
  const canProduce=!!look||narration
  const [script,setScript]=useState(()=>parent?[...parent.turns.map(t=>t.speaker+': '+t.text),...(parent.directions||[])].join('\n\n'):'')
  const [host,setHost]=useState('Both'),[title,setTitle]=useState(parent?parent.title.slice(0,79)+' · New cut':'')
@@ -241,7 +244,7 @@ export default function Composer({state,api}){
    if(!available.includes(k))return
    localStorage.lastLook=k;choose(k);chooseVoice(false)
  }
- function changeScript(text){error('');setScript(text);setHook('auto');if(!text.trim()){setHost('Both');setTitle('')}}
+ function changeScript(text){error('');setScript(text);setHook('auto');if(!text.trim()){setHost('Both');setTitle('');setVideoHook(null)}}
  function previewLook(key){setPhoto(key);show('preview')}
  async function insertText(load) {
    if(busy)return
@@ -275,7 +278,7 @@ export default function Composer({state,api}){
  async function start(draft=false){
    if(guard.current||!valid)return
    guard.current=true;wait(true);error('')
-   const source={title,script,host,hook,useMetrics,...(narration?{voice:'narration'}:look?{studioLook:look}:{recordingsOnly:true})}
+   const source={title,script,host,videoHook,hook:videoHook?.mode==='intro'?'none':hook,useMetrics,...(narration?{voice:'narration'}:look?{studioLook:look}:{recordingsOnly:true})}
    try{
      if(draft||!canProduce){
        const p=await api('studio-drafts',source)
@@ -366,8 +369,12 @@ export default function Composer({state,api}){
       </div>}
    </div>
    <div className="actionPane enter">
+    <button className="vhEntry" data-active={!!videoHook} onClick={()=>show('videoHook')}>
+     {videoHook?<img src={'/media/'+videoHook.thumb} alt=""/>:<Film/>}Video hook
+     <small>{videoHook?(videoHook.frames/30).toFixed(1)+'s · Review':'Reel link or upload'}</small><I name="arrow"/>
+    </button>
     <div className="optionStrip">
-     <button onClick={()=>show('hook')}><I name="hook"/>{hook==='auto'?'Auto hook':hook==='none'?'No hook':'Selected hook'}<I name="arrowDown"/></button>
+     <button disabled={videoHook?.mode==='intro'} onClick={()=>show('hook')}><I name="hook"/>{videoHook?.mode==='intro'?'Quote off':hook==='auto'?'Auto hook':hook==='none'?'No hook':'Selected hook'}<I name="arrowDown"/></button>
      {canProduce&&<button onClick={()=>show('settings')}><I name="web"/>{planning==='local'?'Saved sources':'Web research'}<I name="arrowDown"/></button>}
      <button aria-label="Episode options" title="Episode options" onClick={()=>show('options')}><I name="tune"/></button>
     </div>
@@ -393,7 +400,8 @@ export default function Composer({state,api}){
     {!available.length&&<p>The approved studio portraits are missing from private media.</p>}
  </>}
  </div>
- {modal&&<ShowDialog key={modal} wide={modal==='preview'} close={close} title={{preview:lookNames[showPhoto],options:'Episode options',settings:'Settings',storage:'Manage videos',help:'How it works',hook:'Opening hook',speakers:'Speaker review',run:'Reel status'}[modal]}>
+ {modal&&<ShowDialog key={modal} wide={modal==='preview'} close={close} title={{preview:lookNames[showPhoto],options:'Episode options',settings:'Settings',storage:'Manage videos',help:'How it works',hook:'Opening hook',videoHook:'Video hook',speakers:'Speaker review',run:'Reel status'}[modal]}>
+  {modal==='videoHook'&&<VideoHook api={api} script={script} host={host} current={videoHook} onSelect={v=>{setVideoHook(v);close()}}/>}
   {modal==='storage'&&<VideoStorage api={api} onDeleted={reload}/>}
   {modal==='preview'&&<StudioPair look={showPhoto} tall/>}
   {modal==='settings'&&settings()}

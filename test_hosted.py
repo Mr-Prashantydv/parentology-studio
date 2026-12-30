@@ -67,6 +67,7 @@ class Hosted(TestCase):
         self.assertEqual(self.get('/').location,'/signin')
         for path in ('/api/state','/assets/app.js','/exports/0123456789abcdef.mp4','/media/V1.thumb.jpg',
                      '/api/providers','/api/models/claude','/api/models/codex','/api/exports',
+                     '/api/video-hooks/0123456789abcdef','/api/video-hooks/0123456789abcdef/preview',
                      '/api/jobs/t','/api/productions/abc','/register','/data/owner.sqlite3'):
             self.assertEqual(self.get(path).status_code,401)
         self.assertEqual(self.get('/healthz').json,dict(status='ok'))
@@ -146,6 +147,8 @@ class Hosted(TestCase):
         csrf=self.get('/api/state').json['csrf']
         self.assertEqual(self.post('/api/signout','bad').status_code,403)
         self.assertEqual(self.post('/api/productions','bad',{'script':'Demo'}).status_code,403)
+        self.assertEqual(self.post('/api/video-hooks','bad',{}).status_code,403)
+        self.assertEqual(self.post('/api/video-hooks/0123456789abcdef/clip','bad',{}).status_code,403)
         self.assertEqual(self.post('/api/productions/abc/decision','bad',{'action':'approve'}).status_code,403)
         self.assertEqual(self.client.post('/api/save',base_url=ORIGIN,json={},
             headers={'Origin':'https://wrong.test','X-Studio':'1','X-Studio-CSRF':csrf}).status_code,403)

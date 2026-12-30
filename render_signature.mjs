@@ -7,6 +7,7 @@ import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {hostCamera,framing,clamp} from './src/signature/plan.mjs'
 import {makePainter} from './src/signature/draw.mjs'
 import notes from './export_notes.cjs'
+import {withVideoHook,introFrames} from './src/signature/videoHook.mjs'
 import {paintNarration} from './src/signature/narration.mjs'
 
 const [id,quality,frame,second,split]=process.argv.slice(2)
@@ -16,10 +17,10 @@ const ff=process.platform==='win32'?resolve('node_modules/ffmpeg-static/ffmpeg.e
 const dest=resolve('data/exports/'+id)
 const fps=30, w=quality==='1080'?1080:720,h=w*16/9
 let total=0,percent=0
-const turns=p.turns.map((t,index)=>{
+const turns=withVideoHook(p).turns.map((t,index)=>{
   const from=total,frames=Math.max(1,Math.round(t.duration*fps/t.speed))
   total+=frames
-  return {...t,index,from,frames,end:total}
+  return {...t,index:index-(introFrames(p)?1:0),from,frames,end:total}
 })
 let start=quality==='test'?Math.min(Math.max(0,Number(frame)),Math.max(0,total-150)):0
 let stop=quality==='test'?Math.min(start+150,total):total
@@ -94,7 +95,7 @@ async function sequence(out,t,cut,first,last,lead=false){
       const pic=await loadImage(data)
       const s=(n-t.from)*t.speed/fps
       const asset=media.width&&media.height?media:{...media,width:pic.width,height:pic.height}
-      const pos=cut?framing(asset,(cut.zoom||1)+(p.motion&&!lead ? .038*clamp((n-first)*t.speed/(fps*cut.duration)):0)):
+      const pos=cut?framing(asset,(cut.zoom||1)+(p.motion&&!lead&&!cut.videoHook ? .038*clamp((n-first)*t.speed/(fps*cut.duration)):0)):
         hostCamera(asset,s,p.motion)
       ctx.drawImage(pic,pos.left,pos.top,pos.width,pos.height)
       await writeFrame(out,t,s,++n)
@@ -103,7 +104,7 @@ async function sequence(out,t,cut,first,last,lead=false){
   }finally{if(decoder.exitCode===null)decoder.kill()}
 }
 async function writeFrame(out,t,s,n){
-  paint(t,s,total)
+  if(!t.videoIntro)paint(t,s,total)
   if(out.stdin.destroyed)throw Error('Encoder stopped')
   if(!out.stdin.write(canvas.data()))await once(out.stdin,'drain')
   const progress=Math.floor(100*(second?n/total:(n-start)/(stop-start)))

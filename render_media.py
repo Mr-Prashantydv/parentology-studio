@@ -15,6 +15,9 @@ class PrivateLog(WSGIRequestHandler):
 @contextmanager
 def source_url(project, directory):
     files = {item['file'] for turn in project['turns'] for item in [turn, *turn['cuts']] if item.get('file')}
+    if project.get('videoHook'):
+        files.add(project['videoHook']['file'])
+        files.add(project['videoHook']['thumb'])
     prefix = '/' + secrets.token_urlsafe(32) + '/'
     app = Flask(__name__, static_folder=None)
 

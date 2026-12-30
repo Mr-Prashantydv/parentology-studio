@@ -1,5 +1,12 @@
 # Parentology Studio changes
 
+## 1.5.0
+
+- Add **Video hook** to Create and the B-roll editor. Import permissioned public reel links, direct video URLs or uploads.
+- Match shots to a script with local visual AI. Preview up to three moments, adjust the trim and keep the original edit available.
+- Play a silent cutaway over narration or start with an uploaded clip and its audio. Keep preview, export, captions and shot list synchronized.
+- Protect previews with the existing owner session. Restrict link imports to public HTTPS destinations and expire temporary previews after one hour.
+
 ## 1.4.0
 
 - Choose a model for each subscription in Settings or the editor. The list uses local CLI catalogs and identifies saved choices when a catalog is missing. A backup model still needs approval.

@@ -1,0 +1,5 @@
+# Optional CPU inference for Video hook, tested with Python 3.12 on Linux.
+numpy==2.6.0
+onnxruntime==1.32.0
+pillow==13.0.0
+tokenizers==1.0.1

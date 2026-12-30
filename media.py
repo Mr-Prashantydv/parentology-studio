@@ -77,6 +77,10 @@ def seed():
     write(DATA/'library.json',library)
     write(PROJECTS/'shared.json',dict(id='shared',title='Shared parenting',style='Highlight',motion=True,accent='#ffcb50',turns=turns,notes=[],versions=[],exports=[]))
 def validate(p):
+    if p.get('videoHook') is not None:
+        import video_hooks
+        check(p.get('editStyle')=='signature','Use the current reel editor for video hooks.')
+        video_hooks.validate(p['videoHook'])
     check(re.fullmatch('[a-z0-9]{1,32}',p['id']) and 0<len(p['turns'])<=120,'Invalid project.')
     narration=p.get('narrationOnly') is True
     if narration:check(not p.get('studioLook') and p.get('editStyle')=='signature','Check the narration format.')

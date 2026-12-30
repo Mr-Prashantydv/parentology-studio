@@ -38,7 +38,10 @@ def _measure(inputs, filters='anull'):
 
 
 def _layout(p):
-    cursor = 0
+    from video_hooks import intro_frames
+    cursor = intro_frames(p)
+    if cursor:
+        yield dict(file=p['videoHook']['file'],speed=1),0,cursor
     for turn in p['turns']:
         frames = max(1, math.floor(FPS * turn['duration'] / turn['speed'] + .5))
         yield turn, cursor, cursor + frames

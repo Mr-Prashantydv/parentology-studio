@@ -224,6 +224,16 @@ class Composer(TestCase):
         run = self.approve_research(hook='Even on Mondays?')
         self.assertEqual(run['draft']['openingHook'],'Even on Mondays?')
 
+    def test_video_hook_survives_planning_without_reenabling_the_quote(self):
+        asset=media.MEDIA/'hook-0123456789abcdef.mp4'
+        asset.touch()
+        hook=dict(file=asset.name,thumb=asset.with_suffix('.thumb.jpg').name,mode='intro',start=150,frames=90)
+        media.write(asset.with_suffix('.json'),hook)
+        run=self.approve_research(videoHook=hook)
+        self.assertEqual(run['draft']['videoHook'],hook)
+        self.assertNotIn('openingHook',run['draft'])
+        self.assertEqual([t['text'] for t in run['draft']['turns']],LINES)
+
     def test_local_and_skip_do_not_trigger_research_or_commons(self):
         for web,discover in ((True,False),(False,False),(True,True),(False,True)):
             run = self.post('productions',dict(self.script,webResearch=web,discover=discover))

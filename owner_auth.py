@@ -156,7 +156,7 @@ def install(app, owner, site):
         if request.method == 'POST':
             if request.headers.get('X-Studio') != '1' or not equal(request.headers.get('X-Studio-CSRF'), g.csrf):
                 abort(403)
-            if request.endpoint != 'studio.upload':
+            if request.endpoint not in ('studio.upload','studio.analyze_hook'):
                 request.max_content_length = 8 * 1024 ** 2
 
     @app.after_request

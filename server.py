@@ -1,7 +1,7 @@
 from media import *
 import models, providers, threading, webbrowser, sys, urllib.error, time, connect, vault
 import production, local_speech, stock_archive, openers, insights
-import studio_looks, script_brief, model_catalog, export_store
+import studio_looks, script_brief, model_catalog, export_store, video_hooks
 from flask import Flask, Blueprint, request, send_from_directory, jsonify, abort, current_app, g
 from waitress import serve
 from concurrent.futures import ThreadPoolExecutor
@@ -73,7 +73,7 @@ def state():
     account = dict(hosted=True,csrf=g.csrf) if current_app.config['HOSTED'] else {}
     pending=[x for x in pipeline.all() if x['status'] in ('waiting','working','failed')]
     looks=[look for look in studio_looks.LOOKS if studio_looks.available(look)]
-    return jsonify(signature=True,openings=True,studioLooks=looks,projects=[read(f) for f in sorted(PROJECTS.glob('*.json'),key=lambda f:-f.stat().st_mtime)],library=library(),jobs=jobs,
+    return jsonify(signature=True,openings=True,videoHooks=video_hooks.installed(),studioLooks=looks,projects=[read(f) for f in sorted(PROJECTS.glob('*.json'),key=lambda f:-f.stat().st_mtime)],library=library(),jobs=jobs,
                    productions=pending,offlineSpeech=local_speech.installed(),
                    narrationReady=(DATA/'hosts.json').is_file(),**account)
 @studio.post('/api/script-preview')
@@ -81,6 +81,24 @@ def script_preview():
     d=request.get_json()
     check(isinstance(d,dict),'Paste a script first.')
     return jsonify(script_brief.brief(d.get('script'),d.get('host','Both')))
+
+@studio.post('/api/video-hooks')
+def analyze_hook():
+    request.max_content_length=121*1024**2
+    return jsonify(video_hooks.begin(request.form,request.files.get('video'),workers))
+
+@studio.get('/api/video-hooks/<key>')
+def hook_status(key):
+    return jsonify(video_hooks.state(key))
+
+@studio.get('/api/video-hooks/<key>/preview')
+def hook_preview(key):
+    path=video_hooks.preview(key)
+    return send_from_directory(path.parent,path.name,conditional=True)
+
+@studio.post('/api/video-hooks/<key>/clip')
+def hook_clip(key):
+    return jsonify(video_hooks.clip(key,request.get_json()))
 
 @studio.post('/api/studio-drafts')
 def studio_draft():
@@ -92,7 +110,7 @@ def studio_draft():
     options={'voice':'narration'} if narration else {'recordingsOnly':True} if recordings else {'studioLook':d['studioLook']}
     with production.mutex:
         p=production.new_project(dict(script=d.get('script'),title=d.get('title'),
-            host=d.get('host','Both'),hook=d.get('hook','auto'),
+            host=d.get('host','Both'),hook=d.get('hook','auto'),videoHook=d.get('videoHook'),
             editStyle='signature',useMetrics=d.get('useMetrics') is True,**options))
         write(PROJECTS/(p['id']+'.json'),p)
     return jsonify(p)
@@ -178,6 +196,7 @@ def render(d,identifier,update,*,comparison=False):
     if p.get('editStyle')=='signature':
         import mixdown
         total=sum(max(1,math.floor(t['duration']*30/t['speed']+.5)) for t in p['turns'])
+        total+=video_hooks.intro_frames(p)
         first=min(max(0,int(d.get('frame',0))),max(0,total-150)) if mode=='test' else 0
         update('Balancing voices and sound effects')
         mixdown.finish(p,out,first,min(150,total) if mode=='test' else total)
@@ -291,6 +310,7 @@ def start():
 @studio.get('/api/jobs/<j>')
 def job(j):return jobs.get(j,{'error':'Unknown job'})
 def create_app(owner=None, site=None):
+    video_hooks.cleanup()
     service=Flask(__name__,static_folder=None)
     service.config.update(MAX_CONTENT_LENGTH=360*1024**2, HOSTED=False)
     if owner is None:
