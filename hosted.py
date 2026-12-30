@@ -25,6 +25,23 @@ def configure(owner, rotate):
     print('Password set for owner. Previous sessions revoked.')
 
 
+def keep_private_tunnel(app, owner):
+    """Dispatch the fixed SSH origin separately, sharing the owner and job queue."""
+    from server import create_app
+    local = create_app(owner, TUNNEL)
+    https = app.wsgi_app
+
+    def dispatch(environ, start_response):
+        if (environ.get('REMOTE_ADDR') == '127.0.0.1'
+                and environ.get('wsgi.url_scheme') == 'http'
+                and environ.get('HTTP_HOST') == TUNNEL
+                and not environ.get('HTTP_X_FORWARDED_PROTO')):
+            return local(environ, start_response)
+        return https(environ, start_response)
+
+    app.wsgi_app = dispatch
+
+
 def application(owner, site):
     from server import create_app
     from media import NODE, FF, PROBE
@@ -42,7 +59,10 @@ def application(owner, site):
     assets = re.findall(r'(?:src|href)="/(assets/[^"]+)"', (ROOT/'dist/index.html').read_text(encoding='utf8'))
     if not assets or not all((ROOT/'dist'/name).is_file() for name in assets):
         raise RuntimeError('Rebuild the editor. Its compiled files are missing.')
-    return create_app(owner, site)
+    app = create_app(owner, site)
+    if site != TUNNEL and os.environ.get('STUDIO_KEEP_TUNNEL') == '1':
+        keep_private_tunnel(app, owner)
+    return app
 
 
 def main():
@@ -71,6 +91,9 @@ def main():
         for path, expected in checks:
             if client.get(path,base_url=url).status_code != expected:
                 raise RuntimeError('Access check failed for '+path)
+        if site != TUNNEL and os.environ.get('STUDIO_KEEP_TUNNEL') == '1':
+            if client.get('/api/state',base_url=origin(TUNNEL)).status_code != 401:
+                raise RuntimeError('Private tunnel access check failed.')
         print('Owner and application checks passed. Public DNS and TLS have not been tested.')
         from studio_setup import media_inventory
         media_inventory()

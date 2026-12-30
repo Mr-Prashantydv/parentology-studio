@@ -91,6 +91,25 @@ class Hosted(TestCase):
             headers={'Origin':base}).status_code,303)
         self.assertTrue(client.get('/api/state',base_url=base).json['hosted'])
 
+    def test_https_with_optional_private_tunnel(self):
+        from hosted import keep_private_tunnel
+        from owner_auth import TUNNEL, origin
+        base = origin(TUNNEL)
+        self.assertIn(self.client.get('/signin',base_url=base).status_code,(400,403))
+        keep_private_tunnel(self.app, self.owner)
+        self.assertEqual(self.client.get('/api/state',base_url=base).status_code,401)
+        self.assertEqual(self.client.get('/signin',base_url=base).status_code,200)
+        self.assertIn(self.client.get('/signin',base_url=base,
+            environ_overrides={'REMOTE_ADDR':'192.0.2.1'}).status_code,(400,403))
+        self.assertIn(self.client.get('/signin',base_url=base,
+            headers={'X-Forwarded-Proto':'https'}).status_code,(400,403))
+        self.assertIn(self.client.get('/signin',base_url='https://'+TUNNEL).status_code,(400,403))
+        self.assertEqual(self.client.get('/signin',base_url='http://'+HOST).status_code,403)
+        self.assertEqual(self.client.post('/signin',base_url=base,headers={'Origin':ORIGIN}).status_code,403)
+        self.assertEqual(self.login().status_code,303)
+        self.assertEqual(self.get('/api/state').status_code,200)
+        self.assertEqual(self.client.get('/api/state',base_url=base).status_code,401)
+
     def test_sign_in_expiry_and_sign_out(self):
         self.assertEqual(self.login('wrong').status_code,401)
         self.assertEqual(self.login(name='other').status_code,401)

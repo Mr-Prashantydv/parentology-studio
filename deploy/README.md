@@ -58,6 +58,14 @@ ssh -N -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -L 127.0.0.1:179
 
 Open [the private studio](http://parentology.localhost:17952/) in Chrome or Edge and sign in as **owner**. The browser connects to a dedicated loopback name on your computer. SSH encrypts the connection between machines. The server accepts this specific browser address only in tunnel mode and retains secure cookies and origin checks. Never forward a public port to either loopback endpoint. Signing out revokes your session. Closing the tunnel leaves the server running.
 
+## Optional HTTPS address
+
+The service starts in private tunnel mode. To add a public owner sign-in page, point an unused hostname at the server. Use a dedicated HTTPS reverse proxy with an exact hostname match. The repository's Caddyfile uses `STUDIO_DOMAIN` and forwards to loopback. Permit only web traffic on TCP 80 and 443 in addition to your existing administrative access. Keep the studio and media callback ports private.
+
+Set `STUDIO_DOMAIN` to the same hostname without a scheme or port in the proxy and the Parentology service. Set `STUDIO_KEEP_TUNNEL=1` in the Parentology service to keep the existing SSH shortcut working as well. This option is off by default. The two addresses share the editor and owner account, with separate sign-in cookies and origin checks. Route only the HTTPS hostname through the proxy. Never route the tunnel hostname through it.
+
+Check the proxy configuration before starting it. Once DNS and HTTPS work, confirm HTTP redirects to HTTPS, signed-out visitors land on the owner sign-in page, and private endpoints including `/api/state` and `/api/exports` return 401. Test the SSH shortcut separately if enabled.
+
 ## Optional providers
 
 Install the official subscription clients under `/opt/parentology/cli` with npm using that directory as the prefix. Confirm the native executables work. Keep the service environment free of API keys. On the server, run `sudo -H -u parentology /usr/local/bin/parentology-owner` followed by one of the following options.
