@@ -9,6 +9,7 @@ import socket
 import ssl
 import time
 from urllib.parse import urljoin, urlsplit, urlunsplit
+import xml.etree.ElementTree as ET
 
 from media import check
 
@@ -16,6 +17,8 @@ MAX_BYTES = 120 * 1024 * 1024
 MAX_PAGE = 4 * 1024 * 1024
 HELP = 'This link did not expose a public video. Upload an MP4 or WebM you have permission to use.'
 SOCIAL = ('instagram.com', 'facebook.com', 'fb.watch')
+MEDIA_CDNS = ('cdninstagram.com', 'fbcdn.net')
+IG_POST = re.compile(r'/(?:[\w.]+/)?(?:reel|reels|p)/([A-Za-z0-9_-]{4,80})/?')
 
 
 def _under(host, domains):
@@ -88,9 +91,80 @@ class PublicVideo(HTMLParser):
             self.scripts.append(data)
 
 
-def public_sources(html, page):
+def _dash_video(manifest):
+    """Read only public, self-contained video tracks, never audio or encrypted streams."""
+    if (not isinstance(manifest, str) or len(manifest) > 512_000
+            or '<!' in manifest):
+        return
+    try:
+        root = ET.fromstring(manifest)
+    except (ET.ParseError, ValueError, LookupError):
+        return
+    if root.find('.//{*}ContentProtection') is not None or len(root.findall('{*}Period')) != 1:
+        return
+    for group in root.findall('{*}Period/{*}AdaptationSet'):
+        if group.get('contentType') != 'video':
+            continue
+        for track in group.findall('{*}Representation'):
+            if track.get('mimeType', group.get('mimeType')) != 'video/mp4':
+                continue
+            codec = track.get('codecs', group.get('codecs', '')).lower()
+            if not codec.startswith(('avc1.', 'avc3.', 'hvc1.', 'hev1.', 'av01.', 'vp09.')) or ',' in codec:
+                continue
+            url = track.findtext('{*}BaseURL', '').strip()
+            try:
+                width,height = int(track.get('width','0')),int(track.get('height','0'))
+                size = int(track.get('FBContentLength','0'))
+                host = _parse(url).hostname
+            except ValueError:
+                continue
+            if (16<=width<=4096 and 16<=height<=4096 and 0<=size<=MAX_BYTES
+                    and _under(host,MEDIA_CDNS)):
+                yield width*height, url
+
+
+def _instagram_tracks(scripts, code):
+    """The public page can contain a feed of other reels. Require an exact ID."""
+    found = False
+    tracks = {}
+    for script in scripts:
+        if 'video_dash_manifest' not in script:
+            continue
+        try:
+            stack = [json.loads(script)]
+        except (ValueError, RecursionError):
+            continue
+        while stack:
+            obj = stack.pop()
+            if isinstance(obj,list):
+                stack.extend(obj)
+            elif isinstance(obj,dict):
+                stack.extend(obj.values())
+                if 'video_dash_manifest' not in obj:
+                    continue
+                found = True
+                if (obj.get('code') or obj.get('shortcode')) != code:
+                    continue
+                owner = obj.get('owner') or obj.get('user')
+                if obj.get('is_private') or (isinstance(owner,dict) and owner.get('is_private')):
+                    continue
+                for pixels, url in _dash_video(obj['video_dash_manifest']):
+                    tracks[url] = pixels
+    # An empty list means a feed was present but no eligible video matched.
+    return sorted(tracks, key=tracks.get, reverse=True) if found else None
+
+
+def public_sources(html, page, code=None):
     parser = PublicVideo()
     parser.feed(html)
+    if not code and _under(urlsplit(page).hostname or '', ('instagram.com',)):
+        route = IG_POST.fullmatch(urlsplit(page).path.removesuffix('embed/'))
+        code = route[1] if route else None
+    if code:
+        tracks = _instagram_tracks(parser.scripts, code)
+        if tracks is not None:
+            yield from tracks
+            return
     # Prefer the page's declared primary media. Don't guess among feed items.
     if not any(parser.links) and len(set(parser.players))==1:
         parser.links = parser.players
@@ -117,9 +191,16 @@ def public_sources(html, page):
                 yield url
 
 
-def _fetch(url, dest, deadline, allow_page):
+def _fetch(url, dest, deadline, allow_page, code=None):
     for _ in range(5):
         check(time.monotonic() < deadline, 'The video host timed out. Try an upload.')
+        if code:
+            parsed = _parse(url)
+            if allow_page:
+                route = IG_POST.fullmatch(parsed.path.removesuffix('embed/'))
+                check(_under(parsed.hostname, ('instagram.com',)) and route and route[1]==code, HELP)
+            else:
+                check(_under(parsed.hostname, MEDIA_CDNS+('instagram.com',)), HELP)
         conn, res = _request(url)
         try:
             if res.status in (301, 302, 303, 307, 308):
@@ -134,7 +215,7 @@ def _fetch(url, dest, deadline, allow_page):
                 check(not re.search('/(?:accounts/)?(?:login|signin|challenge|checkpoint)(?:[./]|$)', _parse(url).path),HELP)
                 html = res.read(MAX_PAGE + 1)
                 check(len(html) <= MAX_PAGE, HELP)
-                return list(dict.fromkeys(public_sources(html.decode('utf8','replace'), url)))[:3]
+                return list(dict.fromkeys(public_sources(html.decode('utf8','replace'), url, code)))[:3]
             check(kind in ('video/mp4','video/webm','video/quicktime','application/octet-stream'), HELP)
             check(int(res.getheader('Content-Length','0')) <= MAX_BYTES, 'Choose a video under 120 MB.')
             with dest.open('wb') as f:
@@ -155,22 +236,26 @@ def download(url, dest):
     deadline = time.monotonic() + 55
     p = _parse(url)
     instagram = _under(p.hostname, ('instagram.com',))
+    code = None
     if instagram:
-        match = re.fullmatch(r'/(?:[\w.]+/)?(?:reel|reels|p)/([A-Za-z0-9_-]{4,80})/?', p.path)
+        match = IG_POST.fullmatch(p.path)
         check(match, 'Paste the public Instagram Reel link or upload the file.')
-        url = 'https://www.instagram.com/reel/' + match[1] + '/'
+        code = match[1]
+        url = 'https://www.instagram.com/reel/' + code + '/'
     elif _under(p.hostname, ('facebook.com',)):
         check(re.match(r'^/(?:reels?|share/(?:r|v)|watch|[^/]+/videos)(?:/|$)',p.path),
               'Paste the public Facebook Reel link or upload the file.')
     try:
         pages = [url, url + 'embed/'] if instagram else [url]
+        if instagram and '/reels/' in p.path:
+            pages.append('https://www.instagram.com/reels/' + code + '/')
         for page in pages:
-            choices = _fetch(page, dest, deadline, True)
+            choices = _fetch(page, dest, deadline, True, code)
             if choices is None:
                 return
             for target in choices:
                 try:
-                    if _fetch(target, dest, deadline, False) is None:
+                    if _fetch(target, dest, deadline, False, code) is None:
                         return
                 except (OSError, ValueError, http.client.HTTPException):
                     continue

@@ -1,5 +1,9 @@
 # Parentology Studio changes
 
+## 1.5.1
+
+- Fix imports for public Instagram Reels that list separate video and audio tracks. Select the requested post by ID, prefer its highest available video resolution, and skip audio, protected streams and unrelated suggestions.
+
 ## 1.5.0
 
 - Add **Video hook** to Create and the B-roll editor. Import permissioned public reel links, direct video URLs or uploads.

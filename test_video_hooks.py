@@ -1,5 +1,6 @@
 """Offline fixtures for public metadata, source limits and timeline integrity."""
 from io import BytesIO
+import json
 from pathlib import Path
 import os
 import tempfile
@@ -24,6 +25,73 @@ class ReelLinks(unittest.TestCase):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.dest=Path(tmp.name)/'input.bin'
+
+    def manifest(self, *tracks):
+        return ('<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period>'
+            '<AdaptationSet contentType="audio"><Representation mimeType="audio/mp4">'
+            '<BaseURL>https://audio.cdninstagram.com/music.mp4</BaseURL></Representation></AdaptationSet>'
+            '<AdaptationSet contentType="video">' + ''.join(
+                f'<Representation width="{width}" height="1280" codecs="avc1.64001f" mimeType="video/mp4">'
+                f'<BaseURL>{url}</BaseURL></Representation>' for width,url in tracks)
+            + '</AdaptationSet></Period></MPD>')
+
+    def feed(self,*posts):
+        data={'require':[['ScheduledServerJS','handle',None,[{'__bbox':{'result':{'data':posts}}}]]]}
+        return ('<script type="application/json">'+json.dumps(data)+'</script>').encode()
+
+    def test_reels_path_matches_only_requested_video_and_preserves_signature(self):
+        manifest=self.manifest((360,'https://a.cdninstagram.com/small.mp4'),
+            (720,'https://b.cdninstagram.com/high.mp4?a=foo%2Bbar&amp;b=2'))
+        other=self.manifest((1080,'https://c.cdninstagram.com/unrelated.mp4'))
+        page=self.feed(dict(code='Other',video_dash_manifest=other),
+                       dict(code='Ex_am-Ple',video_dash_manifest=manifest,has_audio=True))
+        with patch.object(links,'_request',side_effect=[response(page,'text/html'),response(b'silent')]) as get:
+            links.download('https://www.instagram.com/reels/Ex_am-Ple/?igsh=tracking',self.dest)
+            self.assertEqual([c.args[0] for c in get.call_args_list],[
+                'https://www.instagram.com/reel/Ex_am-Ple/',
+                'https://b.cdninstagram.com/high.mp4?a=foo%2Bbar&b=2'])
+        self.assertEqual(self.dest.read_bytes(),b'silent')
+
+    def test_second_resolution_if_first_unavailable(self):
+        page=self.feed(dict(shortcode='Demo',video_dash_manifest=self.manifest(
+            (720,'https://a.fbcdn.net/hd.mp4'),(360,'https://a.fbcdn.net/sd.mp4'))))
+        with patch.object(links,'_request',side_effect=[response(page,'text/html'),
+                response(b'',status=404),response(b'sd')]) as get:
+            links.download('https://www.instagram.com/reel/Demo/',self.dest)
+            self.assertEqual(get.call_args.args[0],'https://a.fbcdn.net/sd.mp4')
+        self.assertEqual(self.dest.read_bytes(),b'sd')
+
+    def test_plural_public_page_fallback(self):
+        page=self.feed(dict(code='Demo',video_dash_manifest=self.manifest((720,'https://s.fbcdn.net/file'))))
+        with patch.object(links,'_request',side_effect=[response(b'<html/>','text/html'),
+                response(b'<html/>','text/html'),response(page,'text/html'),response(b'silent')]) as get:
+            links.download('https://www.instagram.com/reels/Demo/',self.dest)
+            self.assertEqual(get.call_args_list[-2].args[0],'https://www.instagram.com/reels/Demo/')
+        self.assertEqual(self.dest.read_bytes(),b'silent')
+
+    def test_no_feed_guessing_audio_private_external_or_protected_streams(self):
+        valid=self.manifest((720,'https://a.fbcdn.net/1.mp4'))
+        for item in (dict(code='Other',video_dash_manifest=valid),
+                     dict(code='Demo',video_dash_manifest=valid,user={'is_private':True}),
+                     dict(code='Demo',video_dash_manifest=self.manifest()),
+                     dict(code='Demo',video_dash_manifest=self.manifest((720,'https://other.test/1.mp4'))),
+                     dict(code='Demo',video_dash_manifest=valid.replace('<Period>','<Period><ContentProtection/>')),
+                     dict(code='Demo',video_dash_manifest='<!DOCTYPE MPD>'+valid),
+                     dict(code='Demo',video_dash_manifest='<MPD')):
+            with self.subTest(code=item['code']):
+                page=self.feed(item,dict(video_url='https://a.fbcdn.net/suggested.mp4'))
+                self.assertEqual(links._instagram_tracks([json.dumps(item)],'Demo'),[])
+                self.assertEqual(list(links.public_sources(page.decode(),'https://instagram.com/reel/Demo/','Demo')),[])
+
+    def test_reel_redirect_cannot_switch_posts_or_cdn(self):
+        page=self.feed(dict(code='Demo',video_dash_manifest=self.manifest((720,'https://s.fbcdn.net/file'))))
+        for first,next_url in [([], 'https://www.instagram.com/reel/Other/'),
+                               ([response(page,'text/html')], 'https://other.test/1.mp4')]:
+            with patch.object(links,'_request',side_effect=first+[
+                    response(b'',status=302,Location=next_url),response(b'',status=403)]) as get:
+                with self.assertRaises(ValueError):
+                    links.download('https://www.instagram.com/reel/Demo/',self.dest)
+                self.assertNotIn(next_url,[c.args[0] for c in get.call_args_list])
 
     def test_public_reel_and_direct_file(self):
         page=b'<meta property="og:video" content="https://cdn.cdninstagram.com/media.mp4?a=1&amp;b=2">'

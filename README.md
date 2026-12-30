@@ -2,7 +2,7 @@
 
 Turn a two-person script into a vertical video. Paste the conversation, check who says each line and choose how much help you want with research and editing. Preview the cut, leave a note on a specific moment and export a captioned MP4.
 
-**v1.5.0** · Python + React · [Video hooks](#video-hooks) · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
+**v1.5.1** · Python + React · [Video hooks](#video-hooks) · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
 
 ## From script to reel
 
@@ -47,6 +47,8 @@ Open [the local studio](http://127.0.0.1:17951/) if the browser does not open. T
 2. Paste a public Instagram or Facebook reel link, use a direct HTTPS video URL, or upload an MP4, MOV or WebM. Choose a clip between 1 second and 3 minutes, up to 120 MB. Confirm you have permission to use it. For links, use footage without protected music. The importer uses no login cookies. If the site withholds the video, upload your own copy.
 3. Select **Find best moment**. The local CLIP model scores frames against the dialogue and visual cues. It also checks exposure and motion. The best match is preselected, with up to two alternatives. Review the vertical crop, adjust the start and length (1–5 seconds), then choose **Use this moment**. The model matches pictures and does not transcribe speech.
 4. The default plays the visual over the first line without changing the running time. For uploads with sound, you can instead play the excerpt with its audio before the script. Captions shift with the dialogue. The editor, MP4, SRT and shot list use the same timing. Replace or remove the hook without losing the underlying cuts.
+
+Instagram links work with both /reel/ and /reels/ addresses. If the public page includes separate video and audio tracks, the importer matches the exact Reel ID and requests only the video track. Private, restricted or unavailable posts may require an upload.
 
 The server removes the original file after conversion. Private matching previews expire after an hour. The selected clip remains in project media. Matching makes no paid model or generation calls. Normal hosting and bandwidth costs can still apply.
 
