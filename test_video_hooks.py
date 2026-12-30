@@ -61,6 +61,50 @@ class ReelLinks(unittest.TestCase):
             self.assertEqual(get.call_args.args[0],'https://a.fbcdn.net/sd.mp4')
         self.assertEqual(self.dest.read_bytes(),b'sd')
 
+    def with_voice(self,**clip_options):
+        manifest=self.manifest((720,'https://video.cdninstagram.com/1.mp4')).replace(
+            'mimeType="audio/mp4"','mimeType="audio/mp4" codecs="mp4a.40.5" bandwidth="66000"'
+        ).replace('music.mp4','voice.mp4')
+        clip=dict(music_info=None,original_sound_info=dict(should_mute_audio=False))
+        return dict(code='Demo',video_dash_manifest=manifest,clips_metadata={**clip,**clip_options})
+
+    def test_original_voice_for_selected_post_only(self):
+        post=self.with_voice()
+        other=dict(post,code='Other',video_dash_manifest=post['video_dash_manifest'].replace('voice.mp4','other.mp4'))
+        voice=self.dest.with_suffix('.m4a')
+        page=self.feed(other,post)
+        with patch.object(links,'_request',side_effect=[response(page,'text/html'),
+                response(b'video'),response(b'voice','audio/mp4')]) as get:
+            embedded=links.download('https://www.instagram.com/reel/Demo/',self.dest,voice_dest=voice)
+            self.assertFalse(embedded)
+            self.assertEqual(get.call_args.args[0],'https://audio.cdninstagram.com/voice.mp4')
+        self.assertEqual(voice.read_bytes(),b'voice')
+        self.assertEqual(self.dest.read_bytes(),b'video')
+        with patch.object(links,'_request',side_effect=[response(page,'text/html'),response(b'video')]) as get:
+            links.download('https://www.instagram.com/reel/Demo/',self.dest)
+            self.assertEqual(get.call_count,2)
+
+    def test_no_music_unverified_or_muted_audio(self):
+        for options in (dict(music_info={'track':1}),dict(original_sound_info=None),
+                        dict(original_sound_info={'should_mute_audio':True}),
+                        dict(original_sound_info={'should_mute_audio':False,'is_reuse_disabled':True}),
+                        dict(audio_type='licensed_music')):
+            voices={}
+            video=links._instagram_tracks([json.dumps(self.with_voice(**options))],'Demo',voices)
+            self.assertEqual(video,['https://video.cdninstagram.com/1.mp4'])
+            self.assertEqual(voices,{})
+
+    def test_optional_voice_failure_preserves_video(self):
+        for failed in (response(b'',status=403),response(b'',status=302,Location='https://other.test/sound'),
+                       response(b'x','audio/mp4',**{'Content-Length':str(links.MAX_VOICE+1)})):
+            with patch.object(links,'_request',side_effect=[response(self.feed(self.with_voice()),'text/html'),
+                    response(b'video'),failed]) as get:
+                voice=self.dest.with_suffix('.m4a')
+                links.download('https://www.instagram.com/reel/Demo/',self.dest,voice_dest=voice)
+                self.assertEqual(get.call_count,3)
+                self.assertFalse(voice.exists())
+                self.assertEqual(self.dest.read_bytes(),b'video')
+
     def test_plural_public_page_fallback(self):
         page=self.feed(dict(code='Demo',video_dash_manifest=self.manifest((720,'https://s.fbcdn.net/file'))))
         with patch.object(links,'_request',side_effect=[response(b'<html/>','text/html'),
@@ -183,6 +227,22 @@ class VideoHooks(unittest.TestCase):
                                 (True,90,'cover'),(0,90,'intro'),(0,90,'unknown')]:
             with self.assertRaises(ValueError):
                 hooks.clip(self.key,dict(start=start,frames=size,mode=mode))
+
+    def test_voice_is_preview_only_for_link(self):
+        def download(url,dest,voice_dest):
+            dest.touch()
+            voice_dest.touch()
+            return False
+        with patch.object(links,'download',side_effect=download), \
+                patch.object(hooks,'_finish'),patch.object(hooks,'_convert',return_value=(300,False)), \
+                patch.object(hooks,'_with_voice',return_value=True),patch.object(hooks,'match',return_value=[]):
+            hooks._analyze(self.key,'https://www.instagram.com/reel/Demo/',[],True)
+        result=hooks.state(self.key)
+        self.assertTrue(result['previewAudio'])
+        self.assertFalse(result['audio'])
+        self.assertFalse((self.folder/'original.m4a').exists())
+        with self.assertRaisesRegex(ValueError,'narration'):
+            hooks.clip(self.key,dict(start=0,frames=90,mode='intro'))
 
     def test_project_keeps_verified_excerpt_after_expiry(self):
         file='hook-'+self.key+'.mp4'

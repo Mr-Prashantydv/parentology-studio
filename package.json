@@ -1,6 +1,6 @@
 {
   "name": "parentologystudio",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "description": "Single-owner script-to-reel editor with approval-based planning and local export",
   "scripts": {

@@ -129,7 +129,7 @@ def _ff(args):
            check=True,creationflags=media.HIDDEN)
 
 
-def _convert(source, out, upload):
+def _convert(source, out, include_audio):
     raw = sp.check_output([media.PROBE,'-v','error','-protocol_whitelist','file,pipe',
         '-format_whitelist','mov,matroska,webm','-show_entries','stream=codec_type,width,height:format=duration',
         '-of','json',source],stderr=sp.DEVNULL,timeout=20,creationflags=media.HIDDEN)
@@ -139,7 +139,7 @@ def _convert(source, out, upload):
     check(v and 16<=v['width']<=4096 and 16<=v['height']<=4096, 'Choose a video up to 4K.')
     seconds = float(meta.get('format',{}).get('duration','0'))
     check(1<=seconds<=180.1, 'Choose a video between 1 second and 3 minutes.')
-    audio = upload and any(s['codec_type']=='audio' for s in streams)
+    audio = include_audio and any(s['codec_type']=='audio' for s in streams)
     sound = ['-map','0:a:0','-c:a','aac','-b:a','160k','-ar','48000','-ac','2'] if audio else ['-an']
     _ff(['-i',source,'-map','0:v:0','-map_metadata','-1','-map_chapters','-1',
          '-vf',r'fps=30,crop=min(iw\,ih*9/16):min(ih\,iw*16/9),scale=1080:1920,setsar=1',
@@ -149,6 +149,25 @@ def _convert(source, out, upload):
     count = int(video['nb_frames'])
     check(30<=count<=5400,'Choose a video between 1 second and 3 minutes.')
     return count, audio
+
+
+def _with_voice(preview, voice, frames):
+    """Align a separate original AAC track to the Reel clock without re-encoding video."""
+    combined = preview.with_name('with-voice.mp4')
+    try:
+        _ff(['-copyts','-i',preview,'-protocol_whitelist','file,pipe','-format_whitelist','mov','-i',voice,
+             '-map','0:v:0','-map','1:a:0','-map_metadata','-1','-map_chapters','-1','-c:v','copy',
+             '-af','aresample=48000:async=1:first_pts=0,apad','-ac','2','-c:a','aac','-b:a','128k',
+             '-t',str(frames/FPS),'-movflags','+faststart',combined])
+        streams=media.probe(combined)['streams']
+        if not any(s['codec_type']=='audio' for s in streams):
+            return False
+        combined.replace(preview)
+        return True
+    except (OSError,ValueError,sp.SubprocessError):
+        return False
+    finally:
+        combined.unlink(missing_ok=True)
 
 
 def directory(key):
@@ -181,21 +200,28 @@ def expire(key):
             shutil.rmtree(d,ignore_errors=True)
 
 
-def _analyze(key, url, turns):
+def _analyze(key, url, turns, preview_voice=False):
     d = directory(key)
     raw = d/'input.bin'
+    voice = d/'original.m4a'
     preview = d/'preview.mp4'
     result = dict(status='error',message='Could not analyze this video. Try a shorter MP4 or WebM.')
     try:
+        embedded = not url
         if url:
-            reel_links.download(url,raw)
+            embedded = reel_links.download(url,raw,voice_dest=voice if preview_voice else None)
         with LOCK:
             media.write(d/'state.json',dict(status='working',message='Preparing the vertical preview'))
-        total,audio = _convert(raw,preview,not url)
+        total,audio = _convert(raw,preview,embedded)
         raw.unlink()
+        if voice.is_file():
+            audio = _with_voice(preview,voice,total)
+            voice.unlink()
         media.write(d/'state.json',dict(status='working',message='Matching frames to your script'))
         picks = match(preview,total,turns,d)
-        result = dict(status='ready',id=key,total=total,audio=audio,picks=picks)
+        # Link audio is for trimming only. Only uploads can supply an intro soundtrack.
+        result = dict(status='ready',id=key,total=total,audio=bool(audio and not url),
+                      previewAudio=bool(audio),picks=picks)
     except (ImportError,ModuleNotFoundError):
         result['message']='Local visual matching is not installed on this host.'
     except ValueError as exc:
@@ -207,6 +233,7 @@ def _analyze(key, url, turns):
     finally:
         try:
             raw.unlink(missing_ok=True)
+            voice.unlink(missing_ok=True)
             if result['status']=='error':
                 preview.unlink(missing_ok=True)
             for img in d.glob('frame-*.jpg'):
@@ -239,7 +266,7 @@ def begin(form, upload, pool):
             check(0 < (d/'input.bin').stat().st_size <= reel_links.MAX_BYTES,'Choose a video under 120 MB.')
         result=dict(status='working',id=key,message='Reading your reel' if url else 'Checking the video')
         media.write(d/'state.json',result)
-        pool.submit(_analyze,key,url,turns)
+        pool.submit(_analyze,key,url,turns,form.get('previewVoice')=='yes')
         return result
     except BaseException:
         _finish(key)

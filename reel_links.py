@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from media import check
 
 MAX_BYTES = 120 * 1024 * 1024
+MAX_VOICE = 8 * 1024 * 1024
 MAX_PAGE = 4 * 1024 * 1024
 HELP = 'This link did not expose a public video. Upload an MP4 or WebM you have permission to use.'
 SOCIAL = ('instagram.com', 'facebook.com', 'fb.watch')
@@ -91,8 +92,8 @@ class PublicVideo(HTMLParser):
             self.scripts.append(data)
 
 
-def _dash_video(manifest):
-    """Read only public, self-contained video tracks, never audio or encrypted streams."""
+def _dash_tracks(manifest, preview_voice=False):
+    """Read standalone MP4 tracks from a single unprotected public presentation."""
     if (not isinstance(manifest, str) or len(manifest) > 512_000
             or '<!' in manifest):
         return
@@ -103,27 +104,46 @@ def _dash_video(manifest):
     if root.find('.//{*}ContentProtection') is not None or len(root.findall('{*}Period')) != 1:
         return
     for group in root.findall('{*}Period/{*}AdaptationSet'):
-        if group.get('contentType') != 'video':
+        kind = group.get('contentType')
+        if kind != 'video' and not (preview_voice and kind=='audio'):
             continue
         for track in group.findall('{*}Representation'):
-            if track.get('mimeType', group.get('mimeType')) != 'video/mp4':
+            if track.get('mimeType', group.get('mimeType')) != kind+'/mp4':
                 continue
             codec = track.get('codecs', group.get('codecs', '')).lower()
-            if not codec.startswith(('avc1.', 'avc3.', 'hvc1.', 'hev1.', 'av01.', 'vp09.')) or ',' in codec:
+            codecs = ('mp4a.40.',) if kind=='audio' else ('avc1.', 'avc3.', 'hvc1.', 'hev1.', 'av01.', 'vp09.')
+            if not codec.startswith(codecs) or ',' in codec:
                 continue
             url = track.findtext('{*}BaseURL', '').strip()
             try:
                 width,height = int(track.get('width','0')),int(track.get('height','0'))
+                bitrate = int(track.get('bandwidth','0'))
                 size = int(track.get('FBContentLength','0'))
                 host = _parse(url).hostname
             except ValueError:
                 continue
-            if (16<=width<=4096 and 16<=height<=4096 and 0<=size<=MAX_BYTES
-                    and _under(host,MEDIA_CDNS)):
-                yield width*height, url
+            if not _under(host,MEDIA_CDNS):
+                continue
+            if kind=='audio' and 0<=size<=MAX_VOICE and 0<=bitrate<=512000:
+                yield kind, bitrate, url
+            elif kind=='video' and 16<=width<=4096 and 16<=height<=4096 and 0<=size<=MAX_BYTES:
+                yield kind, width*height, url
 
 
-def _instagram_tracks(scripts, code):
+def _original_voice(post):
+    """Only request confirmed original sound. Respect missing info and mute flags."""
+    clip = post.get('clips_metadata')
+    if not isinstance(clip,dict) or clip.get('music_info') is not None or post.get('has_audio') is False:
+        return False
+    original = clip.get('original_sound_info')
+    return (isinstance(original,dict) and original.get('should_mute_audio') is False
+            and not original.get('is_audio_muted') and not original.get('is_reuse_disabled')
+            and not original.get('is_audio_automatically_attributed')
+            and original.get('is_original_audio_download_allowed') is not False
+            and clip.get('audio_type') in (None,'original_sounds','original_audio'))
+
+
+def _instagram_tracks(scripts, code, voices=None):
     """The public page can contain a feed of other reels. Require an exact ID."""
     found = False
     tracks = {}
@@ -148,20 +168,25 @@ def _instagram_tracks(scripts, code):
                 owner = obj.get('owner') or obj.get('user')
                 if obj.get('is_private') or (isinstance(owner,dict) and owner.get('is_private')):
                     continue
-                for pixels, url in _dash_video(obj['video_dash_manifest']):
-                    tracks[url] = pixels
+                streams = list(_dash_tracks(obj['video_dash_manifest'],voices is not None and _original_voice(obj)))
+                voice = max(((rate,url) for kind,rate,url in streams if kind=='audio'),default=None)
+                for kind,pixels,url in streams:
+                    if kind=='video':
+                        tracks[url] = pixels
+                        if voices is not None and voice:
+                            voices[url] = voice[1]
     # An empty list means a feed was present but no eligible video matched.
     return sorted(tracks, key=tracks.get, reverse=True) if found else None
 
 
-def public_sources(html, page, code=None):
+def public_sources(html, page, code=None, voices=None):
     parser = PublicVideo()
     parser.feed(html)
     if not code and _under(urlsplit(page).hostname or '', ('instagram.com',)):
         route = IG_POST.fullmatch(urlsplit(page).path.removesuffix('embed/'))
         code = route[1] if route else None
     if code:
-        tracks = _instagram_tracks(parser.scripts, code)
+        tracks = _instagram_tracks(parser.scripts, code, voices)
         if tracks is not None:
             yield from tracks
             return
@@ -191,9 +216,11 @@ def public_sources(html, page, code=None):
                 yield url
 
 
-def _fetch(url, dest, deadline, allow_page, code=None):
+def _fetch(url, dest, deadline, allow_page, code=None, *, voices=None, voice_limit=None):
     for _ in range(5):
         check(time.monotonic() < deadline, 'The video host timed out. Try an upload.')
+        if voice_limit is not None:
+            check(_under(_parse(url).hostname,MEDIA_CDNS), HELP)
         if code:
             parsed = _parse(url)
             if allow_page:
@@ -215,16 +242,21 @@ def _fetch(url, dest, deadline, allow_page, code=None):
                 check(not re.search('/(?:accounts/)?(?:login|signin|challenge|checkpoint)(?:[./]|$)', _parse(url).path),HELP)
                 html = res.read(MAX_PAGE + 1)
                 check(len(html) <= MAX_PAGE, HELP)
-                return list(dict.fromkeys(public_sources(html.decode('utf8','replace'), url, code)))[:3]
-            check(kind in ('video/mp4','video/webm','video/quicktime','application/octet-stream'), HELP)
-            check(int(res.getheader('Content-Length','0')) <= MAX_BYTES, 'Choose a video under 120 MB.')
+                return list(dict.fromkeys(public_sources(html.decode('utf8','replace'), url, code, voices)))[:3]
+            if voice_limit is not None:
+                check(kind in ('audio/mp4','audio/x-m4a','application/octet-stream','video/mp4'), HELP)
+                limit=voice_limit
+            else:
+                check(kind in ('video/mp4','video/webm','video/quicktime','application/octet-stream'), HELP)
+                limit=MAX_BYTES
+            check(int(res.getheader('Content-Length','0')) <= limit, 'Choose a video under 120 MB.')
             with dest.open('wb') as f:
                 while True:
                     check(time.monotonic() < deadline, 'The video took too long to download. Try an upload.')
                     chunk = res.read(131072)
                     if not chunk:
                         break
-                    check(f.tell() + len(chunk) <= MAX_BYTES, 'Choose a video under 120 MB.')
+                    check(f.tell() + len(chunk) <= limit, 'Choose a video under 120 MB.')
                     f.write(chunk)
             return None
         finally:
@@ -232,7 +264,8 @@ def _fetch(url, dest, deadline, allow_page, code=None):
     raise ValueError(HELP)
 
 
-def download(url, dest):
+def download(url, dest, *, voice_dest=None):
+    """Optionally stage a matched original voice. Report whether embedded audio is eligible."""
     deadline = time.monotonic() + 55
     p = _parse(url)
     instagram = _under(p.hostname, ('instagram.com',))
@@ -250,15 +283,24 @@ def download(url, dest):
         if instagram and '/reels/' in p.path:
             pages.append('https://www.instagram.com/reels/' + code + '/')
         for page in pages:
-            choices = _fetch(page, dest, deadline, True, code)
+            voices = {} if voice_dest is not None and instagram else None
+            choices = _fetch(page, dest, deadline, True, code, voices=voices)
             if choices is None:
-                return
+                return not instagram and voice_dest is not None
             for target in choices:
                 try:
-                    if _fetch(target, dest, deadline, False, code) is None:
-                        return
+                    _fetch(target, dest, deadline, False, code)
                 except (OSError, ValueError, http.client.HTTPException):
                     continue
+                if voices and target in voices:
+                    available = min(MAX_VOICE, MAX_BYTES-dest.stat().st_size)
+                    if available>0:
+                        try:
+                            _fetch(voices[target],voice_dest,deadline,False,code,voice_limit=available)
+                        except (OSError,ValueError,http.client.HTTPException):
+                            # A missing voice must not discard a working picture.
+                            voice_dest.unlink(missing_ok=True)
+                return not instagram and voice_dest is not None
     except (OSError, http.client.HTTPException, UnicodeError):
         pass
     raise ValueError(HELP)

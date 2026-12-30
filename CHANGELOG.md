@@ -1,5 +1,10 @@
 # Parentology Studio changes
 
+## 1.5.2
+
+- Hear available original speech while trimming a video hook. Play a suggestion or release the Start or Length slider to hear the adjusted selection. Pause or mute the preview independently of final audio.
+- Keep linked audio in temporary preview storage only. Skip Instagram music and muted or restricted tracks. If sound is unavailable, keep the silent preview and offer an upload.
+
 ## 1.5.1
 
 - Fix imports for public Instagram Reels that list separate video and audio tracks. Select the requested post by ID, prefer its highest available video resolution, and skip audio, protected streams and unrelated suggestions.
