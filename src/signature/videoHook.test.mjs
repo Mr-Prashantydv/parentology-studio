@@ -34,3 +34,21 @@ test('no hook leaves legacy cuts alone',()=>{
   delete p.videoHook
   assert.equal(withVideoHook(p),p)
 })
+
+test('a cover removes the 8-frame planned tail while preserving an intentional trim',()=>{
+  const cut={at:4.2,duration:1.08,planned:true}
+  const p={videoHook:{mode:'cover',frames:150},turns:[{duration:8,speed:1,cuts:[cut]}]}
+  assert.equal(withCover(p).turns[0].cuts.length,1)
+  assert.equal(p.turns[0].cuts[0],cut)
+  cut.planned=false
+  assert.equal(withCover(p).turns[0].cuts.length,2)
+})
+
+test('speed edits keep a rendered graphic synced with speech and leave B-roll unchanged',()=>{
+  const card={at:0,duration:3,card:'quote',cardSpeed:1.2,rate:1}
+  const p={turns:[{speed:.9,cuts:[card,{at:3,rate:1}]}]}
+  const [graphic,stock]=withCover(p).turns[0].cuts
+  assert.equal(graphic.rate,.75)
+  assert.equal(stock.rate,1)
+  assert.equal(card.rate,1)
+})

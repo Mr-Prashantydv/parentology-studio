@@ -147,6 +147,7 @@ export function hostCamera(t,s,motion){
 // Keep drawn accents away from the central face on vertical cutaways.
 // Place the entire cue once so a camera change never makes the drawing jump.
 export function markPosition(t,g){
+  if(g.kind==='part1'||g.kind==='part2')return {x:215,y:252,scale:1.15}
   const stock=t.cuts.some(c=>c.kind!=='text'&&c.at<g.end&&c.at+c.duration>g.at)
   // Narrated scenes already carry their own artwork. Keep the additional
   // accents above subjects on cutaways, away from faces and captions.

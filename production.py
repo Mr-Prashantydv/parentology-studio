@@ -20,6 +20,7 @@ import studio_looks
 from director_lab import studio as director
 from research_lab import studio as researcher
 from creative_lab import studio as creative
+from creative_lab import reviewer
 
 RUNS = DATA/'production'
 RUNS.mkdir(exist_ok=True)
@@ -29,7 +30,7 @@ HOSTS = ('Vimal','Navnidhi')
 AGENTS=('director','research','creative')
 CREDIT_STEPS = {'revision','stock','license'}
 STAGES = {'director':'Planning the episode','research':'Checking sources and footage','creative':'Planning the edit','revision':'Planning your changes',
-          'presenter':'Preparing presenters','visuals':'Finding visuals',
+          'presenter':'Preparing presenters','visuals':'Finding visuals','graphics':'Animating the storyboard',
           'stock':'Finding visuals','license':'Finding visuals',
           'edit':'Editing the video','render':'Rendering the video','check':'Checking the video',
           'review':'Ready for review'}
@@ -152,7 +153,8 @@ def insert(p,s,item,replace=False):
         duration=min(t['duration']-at,s.get('duration',3*t['speed']),item['duration'])
         cut=dict(item,id=uid(),at=at,duration=duration)
     if duration<.25:return False
-    remaining=[c for c in t['cuts'] if c['at']+c['duration']<=at or c['at']>=at+duration]
+    remaining=[c for c in t['cuts'] if c['at']+c['duration']<=at+.000001 or c['at']>=at+duration-.000001]
+    if item.get('planned') and any(c.get('card') and c not in remaining for c in t['cuts']):return False
     if not replace and len(remaining)!=len(t['cuts']):return False
     t['cuts']=sorted(remaining+[cut],key=lambda c:c['at'])
     return True
@@ -238,7 +240,7 @@ class Production:
         write(file_for(r['id'],RUNS),r)
 
     def public(self,r):
-        return {k:r[k] for k in ('id','project','status','stage','updated','message','quality','percent','approval','summary','issue','warnings','version','output','outputs','mode','route','title','counts','compareOpenings','studioLook','voice') if k in r}
+        return {k:r[k] for k in ('id','project','status','stage','updated','message','quality','percent','approval','summary','issue','warnings','version','output','outputs','mode','route','title','counts','compareOpenings','studioLook','voice','creativeReview') if k in r}
 
     def all(self):
         with mutex:
@@ -337,6 +339,7 @@ class Production:
                 r['studioLook']=p['studioLook']
             if p.get('studioLook') or narration:
                 r['webResearch']=web
+                r['noQuote']=d.get('hook')=='none'
                 r['autoHook']=not d.get('project') and d.get('hook','auto')=='auto' and not video_hooks.intro_frames(p)
                 if auto and web and not compare:r['localStages'].remove('research')
             note=str(d.get('note','')).strip()
@@ -533,8 +536,15 @@ class Production:
                 if p.get('editStyle')=='signature' and not signature.prepare(p,MEDIA):
                     r['warnings'].append('Some word timings were estimated. Check captions before publishing.')
                 r['shots']=creative.compile_edit(r,live)
-                r['stage']='visuals'
+                if r.get('direction'):
+                    reviewer.suggest(r,r['shots'])
+                # Persist the completed creative call before any local render.
+                r['stage']='graphics' if r.get('direction',{}).get('cards') else 'visuals'
             r['route'].append(dict(stage=stage,provider=r['provider'] if live else 'local'))
+        elif stage=='graphics':
+            with render_slot:
+                r['shots']=reviewer.prepare(r,r['shots'],update)
+            r['stage']='visuals'
         elif stage=='revision':
             n=r['note']
             t=p['turns'][n['i']]
@@ -582,6 +592,11 @@ class Production:
             for t in p['turns']:
                 t['cuts'].sort(key=lambda c:c['at'])
             if not r.get('renderOnly') and not r.get('note'):
+                if p.get('editStyle')=='signature':
+                    update('Reviewing the opening, pacing and payoff')
+                    reviewer.inspect(r)
+                    if not any(step['stage']=='reviewer' for step in r['route']):
+                        r['route'].append(dict(stage='reviewer',provider='local'))
                 count=director.validate_cut(r)
                 r['counts']=dict(turns=len(p['turns']),shots=count,graphics=sum(len(t['graphics'])+len(t.get('scenes',[])) for t in p['turns']),
                                  sources=len(p['research']['sources']))
@@ -589,7 +604,8 @@ class Production:
                     if p.get('narrationOnly'):
                         r['counts']['illustrations']=sum(len(t.get('scenes',[])) for t in p['turns'])
                     r['counts']['magnific']=sum(c.get('source')=='Magnific' for t in p['turns'] for c in t['cuts'])
-                if count:r['warnings'].append('Confirm footage rights before publishing.')
+                if any(not c.get('card') for t in p['turns'] for c in t['cuts']):
+                    r['warnings'].append('Confirm footage rights before publishing.')
                 if not r['route'] or r['route'][-1]['stage']!='editor':
                     r['route'].append(dict(stage='editor',provider='local'))
                 p['storyboard'].update(applied=count,route=deepcopy(r['route']),run=r['id'])

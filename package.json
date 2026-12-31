@@ -1,6 +1,6 @@
 {
   "name": "parentologystudio",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "private": true,
   "description": "Single-owner script-to-reel editor with approval-based planning and local export",
   "scripts": {
@@ -16,6 +16,7 @@
     "@fontsource-variable/dm-sans": "^6.0.1",
     "@fontsource-variable/manrope": "^6.0.0",
     "@fontsource/noto-sans-devanagari": "^6.0.0",
+    "@hyperframes/core": "0.10.84",
     "@iconify-icons/solar": "^2.0.10",
     "@iconify/react": "^6.0.5",
     "@napi-rs/canvas": "1.2.1",
@@ -32,6 +33,5 @@
     "react-dom": "^19.3.1",
     "remotion": "^4.0.552",
     "vite": "^8.4.6"
-  },
-  "private": true
+  }
 }

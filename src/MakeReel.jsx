@@ -1,8 +1,22 @@
 import React,{useState,useRef,useEffect} from 'react'
 import {Check,Clapperboard,Download,ArrowRight,LoaderCircle} from 'lucide-react'
-import {labels} from './tools'
+import {labels,stamp} from './tools'
 import ModelPicker from './ModelPicker'
 import {lookNames} from './studioPortrait'
+
+export function CreativeReview({report,seek}){
+ if(!report||!Array.isArray(report.cues)||!Array.isArray(report.changes)||!Array.isArray(report.checks))return null
+ return <details className="creativeReview">
+  <summary>Creative review <small>{report.checks.length?report.checks.length+' to check':'View notes'}</small></summary>
+  <p>At export · {report.cards} HyperFrames {report.cards===1?'scene':'scenes'} · longest hold {report.longestHold}s</p>
+  {report.checks.map((v,i)=><p className="reviewCheck" key={i}>{String(v)}</p>)}
+  {report.cues.map((cue,i)=>Number.isInteger(cue?.at)&&<div key={i} className="reviewCue">
+    {seek?<button onClick={()=>seek(cue.at)} aria-label={'Go to '+cue.label+' at '+stamp(cue.at)}>{stamp(cue.at)}</button>:<time>{stamp(cue.at)}</time>}
+    <span>{String(cue.label)}</span></div>)}
+  {report.changes.length>0&&<><b>Editor changes</b>{report.changes.map((item,i)=><p key={i}>{String(item)}</p>)}</>}
+  <p>Timing and script checks run locally. Add viewer results in Insights after publishing.</p>
+ </details>
+}
 
 export function OutputReview({outputs,openEditor}){
  const [selected,setSelected]=useState(0)
@@ -88,6 +102,7 @@ export default function MakeReel({api,source,provider,model,onRun,onFinish,initi
  <button disabled={waiting} className="btn full" onClick={()=>send('resume')}>Resume with approval checks</button>{stop}</>}
  {status==='done'&&<><h3><Check size={17}/> {run.outputs?.length===2?'Both cuts are ready':'Your cut is ready'}</h3>
  <OutputReview outputs={run.outputs?.length?run.outputs:[run.output]} openEditor={()=>onFinish(run)}/>
+ <CreativeReview report={run.creativeReview}/>
  {run.counts&&run.outputs?.length!==2&&<p>{run.counts.shots} cutaways · {run.counts.graphics} motion cues · {run.counts.sources} sources</p>}
  {Array.from(new Set(run.warnings)).slice(0,4).map(w=><p key={w}>{w}</p>)}
  </>}

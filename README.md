@@ -2,7 +2,7 @@
 
 Turn a two-person script into a vertical video. Paste the conversation, check who says each line and choose how much help you want with research and editing. Preview the cut, leave a note on a specific moment and export a captioned MP4.
 
-**v1.5.2** · Python + React · [Video hooks](#video-hooks) · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
+**v1.6.0** · Python + React · [Creative review](#creative-review) · [Video hooks](#video-hooks) · [Windows desktop](#start-locally) · [Private Linux server](deploy/README.md) · [Windows hosting](HOSTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
 
 ## From script to reel
 
@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/275d36c0-b0fd-4072-9745-33594e4ec9f5
 
 ## Start locally
 
-Use Windows x64 with Python 3.12, Node.js 22.12 or newer, npm and Chrome or Edge. Run these commands in PowerShell.
+Use Windows x64 with Python 3.12, Node.js 24, npm and Chrome or Edge. Run these commands in PowerShell.
 
 ```powershell
 git clone https://github.com/Mr-Prashantydv/parentology-studio.git
@@ -90,10 +90,19 @@ For example, try “Apple or banana? Then rinse them together.” The editor can
 | Director | Identifies speakers and directions, preserves the dialogue and plans the episode | Script, speakers and opening |
 | Research | Flags claims, suggests hooks and matches cutaways to the saved library. Live research can check web sources and suggest news visuals | Sources, warnings and shot ideas |
 | Recordings | Reuses matching takes or pauses for a new recording. Voice only requests speech, Avatars requests speech and video | Speaker, wording, format and expected length |
-| Creative | Plans caption groups, motion, framing and cutaways against the recording | Storyboard and editable timeline |
+| Creative Director | Plans the opening, speaker reactions, visual explanations and payoff against the recording | Storyboard and editable timeline |
+| Creative Reviewer | Checks the plan and the assembled cuts locally, flags long holds and clears distracting overlaps | Timecoded notes under Review |
 | Editor | Renders locally with FFmpeg and a canvas overlay or Remotion, mixes audio and checks the exported reel | Vertical MP4, SRT subtitles and CSV shot list for the new workflow |
 
 Check claims and image rights before publishing. A source link does not grant permission to reuse news photos. The studio can search Wikimedia Commons for public-domain and CC0 files. Magnific search and stock licensing are separate approval steps.
+
+### Creative review
+
+New automatic edits can insert short [HyperFrames](https://github.com/heygen-com/hyperframes) animations. A spoken comparison can bring the two choices on screen in sequence. The editor can also illustrate an overload list, show the simplest route through a decision, return to a previously introduced pair of shirts or emphasize a short phrase from the script. These are specific templates. Other passages keep the usual presenter, available footage or narration art.
+
+The local worker uses the pinned HyperFrames runtime, GSAP, a fresh offline browser context and FFmpeg. It accepts word positions and text from the script. It never runs code supplied by a model. It caches silent clips in private project media so preview and export play the same pictures. If the browser or renderer is unavailable, the editor keeps the standard cut and adds a warning. No additional model, stock or video service is called for these animations.
+
+Choose **Review → Creative review** in the editor. Click a time to inspect a decision. The report describes the automatic cut at export. The reviewer checks selected openings, short fragments, competing graphics and a small set of possible conflicts between spoken words and footage titles. A hold over 12 seconds prompts a check for a suitable visual. The reviewer can leave the speaker on screen when there is no fit. It preserves research warnings. Verify the actual footage, claims and rights before posting. Use **Insights** for measured audience results.
 
 ### Choose how the agents run
 
@@ -148,6 +157,7 @@ The historical agent experiments under the lab folders use separate fixtures. Th
 | [src/Composer.jsx](src/Composer.jsx), [script_brief.py](script_brief.py) | Script input, speaker review, hook and look selection |
 | [production.py](production.py), [models.py](models.py) | Agent handoffs, sign-in checks, approvals and recovery |
 | [Director](director_lab/studio.py), [Research](research_lab/studio.py), [Creative](creative_lab/studio.py) | Planning, evidence and editing decisions |
+| [Audience planning](creative_lab/audience.py), [Creative Reviewer](creative_lab/reviewer.py), [HyperFrames](creative_lab/render_cards.mjs) | Word cues, local review and motion graphics |
 | [providers.py](providers.py), [studio_looks.py](studio_looks.py) | Media accounts, portrait verification and take reuse |
 | [src/signature](src/signature), [mixdown.py](mixdown.py), [reel_checks.py](reel_checks.py) | Captions, motion, sound and output checks |
 | [hosted.py](hosted.py), [owner_auth.py](owner_auth.py), [Caddyfile](Caddyfile) | Private owner sign-in and HTTPS |

@@ -82,7 +82,7 @@ async function sequence(out,t,cut,first,last,lead=false){
   const media=cut||t
   if(!/^[\w-]+\.(mp4|webm)$/.test(media.file))throw Error('Missing local video')
   const rate=cut?cut.rate||1:t.speed
-  if(!Number.isFinite(rate)||rate<.5||rate>2)throw Error('Invalid video rate')
+  if(!Number.isFinite(rate)||(cut?.card?(rate<.25||rate>4):(rate<.5||rate>2)))throw Error('Invalid video rate')
   const seek=cut?(cut.inPoint||0)+(a-first)*rate/fps:(a-t.from)*rate/fps
   const filter=['setpts=(PTS-STARTPTS)/'+rate,'fps=30:round=near','tpad=stop_mode=clone:stop_duration=0.16',
     cut?'eq=contrast=1.045:saturation=1.035:brightness=0.003':'eq=contrast=1.035:saturation=1.07:brightness=0.012',
@@ -95,7 +95,7 @@ async function sequence(out,t,cut,first,last,lead=false){
       const pic=await loadImage(data)
       const s=(n-t.from)*t.speed/fps
       const asset=media.width&&media.height?media:{...media,width:pic.width,height:pic.height}
-      const pos=cut?framing(asset,(cut.zoom||1)+(p.motion&&!lead&&!cut.videoHook ? .038*clamp((n-first)*t.speed/(fps*cut.duration)):0)):
+      const pos=cut?framing(asset,(cut.zoom||1)+(p.motion&&!lead&&!cut.videoHook&&!cut.card ? .038*clamp((n-first)*t.speed/(fps*cut.duration)):0)):
         hostCamera(asset,s,p.motion)
       ctx.drawImage(pic,pos.left,pos.top,pos.width,pos.height)
       await writeFrame(out,t,s,++n)

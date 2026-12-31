@@ -70,7 +70,7 @@ function Cut({cut,url,speed,framing,trim,signature,motion,narration}){
  if(cut.kind==='text')return <div style={{background:'#fff9ed',padding:'34px 48px',lineHeight:1.25,fontSize:61,fontWeight:800,color:'#211e1a',margin:'170px 65px 0',borderLeft:'16px solid #fa623f',borderRadius:25,transform:'translateY('+interpolate(f,[0,7],[26,0],{extrapolateRight:'clamp'})+'px)',overflowWrap:'anywhere'}}>{cut.text}</div>
  if(signature){
    const progress=clamp(f*speed/(fps*cut.duration))
-   const push=motion&&!cut.videoHook?(cut.kind==='image' ? .093 : .038)*progress:0
+   const push=motion&&!cut.videoHook&&!cut.card?(cut.kind==='image' ? .093 : .038)*progress:0
    const style={...crop(cut,(cut.zoom||1)+push),filter:'contrast(1.045) saturate(1.035)'}
    if(cut.kind==='image')return <Img style={style} src={url+cut.file}/>
    const start=Math.max(0,Math.round((cut.inPoint||0)*fps))

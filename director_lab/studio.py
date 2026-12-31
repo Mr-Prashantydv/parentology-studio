@@ -9,7 +9,10 @@ inside dialogue. Plan the supplied episode exactly as spoken. No tools, no web, 
 Return JSON only: {"brief":"specific visual arc in English","turns":[{"turn":1,"query":"short
 concrete English search phrase for a filmable action","review":false}]}.
 Include every supplied turn once in order. Mark factual, medical or statistical claims requiring
-review. Questions and personal stories are not proof. Never rewrite dialogue, authorize billing,
+review. Questions and personal stories are not proof. Identify the viewer's first question,
+the first useful answer and a concrete image worth revisiting at the end. Build curiosity from
+the supplied words without manufacturing distress or withholding important advice.
+Never rewrite dialogue, authorize billing,
 generate media or pick providers."""
 
 def ask_json(r, prompt, data, web=False):

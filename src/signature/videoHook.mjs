@@ -7,6 +7,12 @@ function picture(hook,index,duration,offset){
 }
 
 export function withCover(p){
+  // A rendered card follows the speech clock when the editor changes speed.
+  // Ordinary B-roll continues at its own speed. Derive once from the saved rate.
+  if(p.turns.some(t=>t.cuts.some(c=>c.card&&c.cardSpeed&&t.speed!==c.cardSpeed))){
+    p={...p,turns:p.turns.map(t=>({...t,cuts:t.cuts.map(c=>c.card&&c.cardSpeed?
+      {...c,rate:t.speed/c.cardSpeed}:c)}))}
+  }
   const hook=p.videoHook
   if(hook?.mode!=='cover')return p
   let used=0
@@ -21,6 +27,9 @@ export function withCover(p){
     for(const c of t.cuts){
       const first=frame(c.at),end=c.at+c.duration
       if(n===frames||frame(end)<=n)continue
+      // A planned fragment under half a second reads like a flash after the
+      // cover. Manual trims are intentional. Keep the underlying cut editable.
+      if(c.planned&&first<n&&frame(end)-n<15)continue
       if(first>=n)cuts.push(c)
       else cuts.push({...c,at,duration:end-at,inPoint:(c.inPoint||0)+(n-first)*(c.rate||1)/30})
     }

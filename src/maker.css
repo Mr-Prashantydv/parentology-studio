@@ -53,3 +53,12 @@ main.legacy a{display:inline-flex;text-decoration:none;margin-top:10px}
 .insights tbody th{color:#656568;font-weight:550}
 .insights details{border-top:var(--line);padding:13px 0}
 .insights summary{cursor:pointer;color:#164e41;font-weight:700}
+.creativeReview{border:1px solid #dce4de;border-radius:14px;padding:13px 15px;margin:14px 0;color:#263b34;line-height:1.45;font-size:13px}
+.creativeReview summary{cursor:pointer;font-size:14px;font-weight:750}
+.creativeReview summary small{float:right;color:#88512b;font-size:12px}
+.creativeReview b{display:block;margin-top:15px}
+.creativeReview p{font-size:13px;line-height:1.5;margin:9px 0;overflow-wrap:anywhere}
+.creativeReview .reviewCheck{border-left:3px solid #ed9559;padding-left:10px}
+.creativeReview .reviewCue{display:flex;gap:12px;align-items:center;border-bottom:1px solid #e7ebe9;padding:5px 0}
+.creativeReview .reviewCue button,.creativeReview .reviewCue time{font-variant-numeric:tabular-nums;color:#165441}
+.creativeReview .reviewCue button{padding:6px;border-radius:6px;background:#eaf3ec}

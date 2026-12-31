@@ -1,5 +1,12 @@
 # Parentology Studio changes
 
+## 1.6.0
+
+- Plan the opening, reactions and payoff around the recorded dialogue. Live Creative can select an exact spoken phrase by word number within its existing approval.
+- Animate comparisons, quotations and visual metaphors with the local HyperFrames runtime. Reuse silent inserts in the editor and final MP4.
+- Show local Creative Reviewer notes with clickable times in **Review**. Preserve selected video hooks, remove distracting planned fragments and keep factual warnings visible.
+- Keep the existing presenter and narration renderers as fallbacks. No new paid service is required.
+
 ## 1.5.2
 
 - Hear available original speech while trimming a video hook. Play a suggestion or release the Start or Length slider to hear the adjusted selection. Pause or mute the preview independently of final audio.

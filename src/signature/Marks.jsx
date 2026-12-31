@@ -8,6 +8,13 @@ const trace=f=>({pathLength:1,strokeDasharray:1,strokeDashoffset:1-clamp(f)})
 function Symbol({kind,t,color}){
  const f=ease(t/.43),paint=trace(f)
  switch(kind){
+  case 'part1':case 'part2': return <>
+    <rect x="-93" y="-44" width="186" height="88" rx="44" fill="#102632" strokeWidth="3"/>
+    {[1,2].map(n=><g key={n} transform={'translate('+(n===1?-40:40)+' 0)'}>
+      <circle r="34" fill={kind==='part'+n?'#ffcd5e':'#102632'} stroke="none"/>
+      <text y="15" textAnchor="middle" fontFamily="ReelSans" fontWeight="800" fontSize="44" fill={kind==='part'+n?'#102632':ink} stroke="none">{n}</text>
+    </g>)}
+  </>
   case 'kite': return <>
     <path d="M-424 42 C-227 89 -256 -64 -137 -3 C-88 24 -198 42 -142 4 Q-90 -39 0 2" strokeWidth="3.2"/>
     <g transform={'translate(0 '+Math.sin(t*4)*8+') rotate('+(14+10*Math.cos(t*4))+')'}>

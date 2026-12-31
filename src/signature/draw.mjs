@@ -37,6 +37,20 @@ function symbol(ctx,kind,t,c){
   const shift=(x,y,z=1,a=0)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a*rad);ctx.scale(z,z)}
   const sparkle=(x,y,z,color,a)=>{shift(x,y,z,a);fill(star,color);ctx.restore()}
   switch(kind){
+    case 'part1':case 'part2':{
+      const pill='M-49 -44H49A44 44 0 0 1 49 44H-49A44 44 0 0 1-49 -44Z'
+      fill(pill,'#102632')
+      path(pill,ink,3)
+      ctx.textAlign='center'
+      ctx.font='800 44px ReelSans'
+      for(const n of [1,2]){
+        const active=kind==='part'+n,x=n===1?-40:40
+        circle(x,0,34,active?'#ffcd5e':'#102632')
+        ctx.fillStyle=active?'#102632':ink
+        ctx.fillText(String(n),x,15)
+      }
+      break
+    }
     case 'kite':
       path('M-424 42 C-227 89 -256 -64 -137 -3 C-88 24 -198 42 -142 4 Q-90 -39 0 2',ink,3.2)
       shift(0,Math.sin(t*4)*8,1,14+10*Math.cos(t*4))
